@@ -1,0 +1,649 @@
+/* ---------- page: scroll choreography, services state, clocks (runs with or without WebGL) ---------- */
+const SCROLL = { p: 0, pRaw: 0, p2: 0, covered: false };
+(() => {
+  const hero = document.getElementById("hero");
+  const page = document.getElementById("page");
+  const rows = [...document.querySelectorAll(".svc__row")];
+  let lastHero = "", lastPage = "";
+
+  function tick() {
+    const vh = innerHeight;
+    // hero 1 → hero 2 over the first ~0.9 screens of scroll
+    SCROLL.pRaw = Math.min(1, Math.max(0, scrollY / (vh * 0.9)));
+    SCROLL.p += (SCROLL.pRaw - SCROLL.p) * 0.12;
+    if (Math.abs(SCROLL.pRaw - SCROLL.p) < 1e-4) SCROLL.p = SCROLL.pRaw;
+    hero.style.setProperty("--p", SCROLL.p.toFixed(4));
+
+    // body slides over the hero (21st "hero scroll animation", in vanilla)
+    const top = page.getBoundingClientRect().top;
+    const p2 = Math.min(1, Math.max(0, 1 - top / vh));
+    SCROLL.p2 = p2; SCROLL.covered = top <= 0;
+    const h = p2 > 0 ? `scale(${1 - 0.2 * p2}) rotate(${-5 * p2}deg)` : "";
+    const b = p2 < 1 ? `scale(${0.8 + 0.2 * p2}) rotate(${5 * (1 - p2)}deg)` : "";
+    if (h !== lastHero) hero.style.transform = lastHero = h;
+    if (b !== lastPage) page.style.transform = lastPage = b;
+    page.classList.toggle("is-covered", top <= 0);
+    page.classList.toggle("is-scrolled", top < -8);
+
+    // service row nearest the middle of the screen is "on"
+    let best = null, bd = Infinity;
+    for (const r of rows) {
+      const rr = r.getBoundingClientRect();
+      const d = Math.abs(rr.top + rr.height / 2 - vh / 2);
+      if (d < bd) { bd = d; best = r; }
+    }
+    rows.forEach(r => r.classList.toggle("is-on", r === best));
+
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+
+  // contact form: no backend yet, so it hands off to a prefilled email
+  const form = document.getElementById("contact-form");
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    if (!form.reportValidity()) return;
+    const d = new FormData(form);
+    const body = `${d.get("message") || ""}\n\n— ${d.get("name")} (${d.get("email")})`;
+    location.href = `mailto:info@menda.design?subject=${encodeURIComponent("Hello Menda — " + d.get("name"))}&body=${encodeURIComponent(body)}`;
+  });
+
+  // live clocks (placeholder copy)
+  const times = [...document.querySelectorAll("time[data-tz]")];
+  const fmt = tz => new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit", hour12: true, ...(tz ? { timeZone: tz } : {}) });
+  const clocks = () => times.forEach(t => t.textContent = fmt(t.dataset.tz).format(new Date()));
+  clocks(); setInterval(clocks, 15000);
+})();
+
+/* ---------- hover reel on the services (desktop + mouse only) ---------- */
+// Per service: a list of shots. An image path (e.g. "assets/reel/branding-01.webp", 4:3) shows that
+// image; any other text is a placeholder caption over the TV-static loop ("\n" breaks the line).
+// With more than one shot, the frame rolls through them on its own while the cursor stays on the row.
+const REEL = {
+  branding:    ["We're still\ntuning in", "Don't change\nthe channel", "Stay tuned,\nMore soon"],
+  websites:    ["Don't change\nthe channel", "Stay tuned,\nMore soon", "We're still\ntuning in"],
+  experiences: ["Stay tuned,\nMore soon", "We're still\ntuning in", "Don't change\nthe channel"],
+};
+(() => {
+  const svc = document.getElementById("svc");
+  const thumb = document.getElementById("reel");
+  if (!svc || !thumb || !matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  const strip = thumb.querySelector(".reel__strip");
+  const rows = [...svc.querySelectorAll(".svc__row")];
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const CYCLE = 1600;                          // ms per shot while resting on a row (time to read a caption)
+
+  // build the strip; remember where each row's shots start
+  const start = [], count = [];
+  rows.forEach((row, i) => {
+    const shots = REEL[row.dataset.reel] || [""];
+    start[i] = strip.children.length; count[i] = shots.length;
+    shots.forEach((v, j) => {
+      const shot = document.createElement("div");
+      shot.className = "reel__shot";
+      if (/\.(webp|avif|jpe?g|png|gif)$/i.test(v)) {
+        const img = new Image(); img.src = v; img.alt = ""; img.decoding = "async";
+        shot.appendChild(img);
+      } else if (v) {
+        const cap = document.createElement("span");
+        cap.className = "reel__cap";
+        v.split("\n").forEach((line, k) => { if (k) cap.appendChild(document.createElement("br")); cap.append(line); });
+        shot.appendChild(cap);
+      }
+      strip.appendChild(shot);
+    });
+  });
+
+  const s = { x: 0, y: 0, tx: 0, ty: 0, rot: 0, raf: 0, placed: false, open: false,
+              row: -1, sub: 0, timer: 0, cx: 0, cy: 0 };
+
+  // the static loop: fetched when the services get near, played only while the frame is open
+  const vid = thumb.querySelector(".reel__bg");
+  let pauseT = 0, zapT = 0;
+  new IntersectionObserver((es, io) => {
+    if (es.some(e => e.isIntersecting)) { vid.preload = "auto"; vid.load(); io.disconnect(); }
+  }, { rootMargin: "600px 0px" }).observe(svc);
+  const zap = () => {                          // a short burst of interference on every change of channel
+    if (reduced) return;
+    thumb.classList.add("is-zap"); clearTimeout(zapT);
+    zapT = setTimeout(() => thumb.classList.remove("is-zap"), 110);
+  };
+
+  const roll = () => { zap(); strip.style.translate = `${-100 * (start[s.row] + s.sub)}% 0`; };
+  const setRow = i => {
+    if (i === s.row && s.open) return;
+    s.row = i; s.sub = 0; roll();
+    clearInterval(s.timer);
+    if (count[i] > 1 && !reduced) s.timer = setInterval(() => { s.sub = (s.sub + 1) % count[i]; roll(); }, CYCLE);
+  };
+  const open = i => {
+    setRow(i);
+    if (s.open) return;
+    s.open = true; thumb.setAttribute("data-open", "");
+    clearTimeout(pauseT);
+    if (!reduced) vid.play().catch(() => {});
+  };
+  const close = () => {
+    if (!s.open) return;
+    s.open = false; s.placed = false; clearInterval(s.timer);
+    thumb.removeAttribute("data-open");
+    clearTimeout(pauseT); pauseT = setTimeout(() => vid.pause(), 400);   // after the fade-out
+  };
+
+  // the frame chases the pointer with an eased lerp (and tilts a little with speed), then sleeps
+  const write = () => { thumb.style.translate = `${s.x}px ${s.y}px`; thumb.style.rotate = `${s.rot}deg`; };
+  const tick = () => {
+    s.raf = 0;
+    const k = reduced ? 1 : 0.16;
+    const dx = s.tx - s.x;
+    s.x += dx * k; s.y += (s.ty - s.y) * k;
+    s.rot += (Math.max(-6, Math.min(6, dx * 0.04)) - s.rot) * 0.18;
+    write();
+    if (Math.abs(dx) + Math.abs(s.ty - s.y) + Math.abs(s.rot) > 0.3) s.raf = requestAnimationFrame(tick);
+  };
+  const aim = (cx, cy) => {
+    const r = svc.getBoundingClientRect();
+    const k = r.width / svc.offsetWidth || 1;   // the body may still be scaled while it slides in
+    const w = thumb.offsetWidth, h = thumb.offsetHeight;
+    s.tx = Math.max(0, Math.min(svc.offsetWidth - w, (cx - r.left) / k - w / 2));
+    s.ty = (cy - r.top) / k - h / 2;
+    if (!s.placed) { s.x = s.tx; s.y = s.ty; s.rot = 0; s.placed = true; write(); }
+    if (!s.raf) s.raf = requestAnimationFrame(tick);
+  };
+  const rowAt = cy => rows.findIndex(row => { const r = row.getBoundingClientRect(); return cy >= r.top && cy < r.bottom; });
+
+  svc.addEventListener("pointermove", e => {
+    if (e.pointerType !== "mouse") return;
+    s.cx = e.clientX; s.cy = e.clientY;
+    const i = rowAt(e.clientY);
+    if (i < 0) return close();
+    open(i); aim(e.clientX, e.clientY);
+  });
+  svc.addEventListener("pointerleave", close);
+  // scrolling moves the rows under a still cursor: keep the frame and the active row in step
+  addEventListener("scroll", () => {
+    if (!s.open) return;
+    const r = svc.getBoundingClientRect();
+    const i = rowAt(s.cy);
+    if (i < 0 || s.cx < r.left || s.cx > r.right) return close();
+    open(i); aim(s.cx, s.cy);
+  }, { passive: true });
+})();
+
+/* ---------- hero WebGL ---------- */
+(() => {
+  const canvas = document.getElementById("gl");
+  const hero = document.getElementById("hero");
+  const root = document.documentElement;
+  const gl = canvas.getContext("webgl", { antialias: false, premultipliedAlpha: false });
+  if (!gl) { root.classList.add("no-webgl"); return; }
+  root.classList.add("gl-text");
+  const fail = () => { root.classList.add("no-webgl"); root.classList.remove("gl-text"); canvas.style.display = "none"; };
+
+  const vert = `
+    attribute vec2 aPos;
+    varying vec2 vUv;
+    void main() { vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }
+  `;
+
+  const frag = `
+    precision highp float;
+    varying vec2 vUv;
+    uniform sampler2D uTex;
+    uniform vec2  uRes;
+    uniform vec2  uImg;
+    uniform float uTime;
+    uniform vec2  uMouse;     // 0..1, y up
+    uniform float uLight;
+    uniform float uIntro;
+    uniform float uAmt;
+    uniform sampler2D uText;  // screen-space type: G = handwriting (hero 1), B = statement (hero 2)
+    uniform sampler2D uLogo;  // MENDA, alpha
+    uniform float uLogoV;     // fraction of uLogo's height the logo occupies
+    uniform vec4  uLogoBox;   // where MENDA sits now (uv, y up): x0, y0, x1, y1
+    uniform float uLogoA;     // MENDA opacity (barely there → solid)
+    uniform float uLogoW;     // MENDA whiteness (embroidery-tinted → pure white)
+    uniform float uHandIn;    // handwriting entrance
+    uniform float uP;         // scroll: hero 1 → hero 2
+
+    const vec3 GREEN = vec3(0.082, 0.188, 0.122);   // #15301F
+    const vec3 INK   = vec3(0.020, 0.031, 0.024);   // #050806
+
+    float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float noise(vec2 p) {
+      vec2 i = floor(p), f = fract(p);
+      vec2 u = f * f * (3.0 - 2.0 * f);
+      return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+                 mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+    }
+    float fbm(vec2 p) {
+      float v = 0.0, a = 0.5;
+      for (int i = 0; i < 5; i++) { v += a * noise(p); p = p * 2.03 + 17.1; a *= 0.5; }
+      return v;
+    }
+    vec2 mirror(vec2 p) { return 1.0 - abs(1.0 - mod(p, 2.0)); }
+    vec3 layer(vec2 p, float ca, vec4 sel) {
+      return vec3(dot(texture2D(uText, p + vec2(ca, 0.0)), sel),
+                  dot(texture2D(uText, p), sel),
+                  dot(texture2D(uText, p - vec2(ca, 0.0)), sel));
+    }
+    float logoAt(vec2 q) {
+      float inside = step(0.0, q.x) * step(q.x, 1.0) * step(0.0, q.y) * step(q.y, 1.0);
+      return texture2D(uLogo, vec2(q.x, 1.0 - (1.0 - q.y) * uLogoV)).a * inside;
+    }
+
+    void main() {
+      vec2 uv = vUv;
+      float ra = uRes.x / uRes.y;
+      float ia = uImg.x / uImg.y;
+      float T = uTime;
+      float t = T * 0.035;
+
+      // slow organic drift (mesh)
+      vec2 q = vec2(fbm(uv * 1.8 + vec2(t, -t * 0.6)), fbm(uv * 1.8 + vec2(-t * 0.8, t) + 4.7));
+      vec2 r = vec2(fbm(uv * 2.2 + q * 1.6 + t * 0.5), fbm(uv * 2.2 + q * 1.6 - t * 0.4 + 9.2));
+
+      // spotlight
+      vec2 p = uv; p.x *= ra;
+      vec2 m = uMouse; m.x *= ra;
+      float d = distance(p, m);
+      float spot = pow(1.0 - smoothstep(0.0, 0.5, d), 2.0) * uLight;
+      float core = pow(1.0 - smoothstep(0.0, 0.18, d), 2.0) * uLight;
+
+      vec2 s = ra > ia ? vec2(1.0, ia / ra) : vec2(ra / ia, 1.0);
+      float zoom = mix(0.78, 0.84, uIntro);
+      vec2 tuv = (uv - 0.5) * s * zoom + 0.5;
+      tuv += (r - 0.5) * 0.03;
+
+      float boost = uAmt * (1.0 + 0.9 * spot);
+
+      // --- VIOLENT SINE: big displacement that changes fast across x → stretched streaks
+      float a1 = uv.x * 5.5 + T * 0.32 + sin(uv.y * 2.4 - T * 0.18) * 2.4 + q.x * 3.0;
+      float a2 = uv.x * 13.0 - T * 0.55 + sin(uv.y * 5.0 + T * 0.27) * 1.3;
+      float b1 = uv.y * 4.0 + T * 0.22 + sin(uv.x * 3.0 + T * 0.14) * 1.6;
+      vec2 sine = vec2(
+        sin(b1) * 0.05 + sin(uv.y * 17.0 - T * 0.7 + uv.x * 4.0) * 0.012,
+        sin(a1) * 0.15 + sin(a2) * 0.045
+      );
+      // cursor drags the waves around it
+      sine += (uv - uMouse) * -0.08 * spot;
+      tuv += sine * boost;
+      tuv = mirror(tuv);
+
+      // chromatic split grows where the warp is steep
+      float ca = 0.0015 * spot + 0.003 * boost * abs(cos(a1));
+      vec3 img;
+      img.r = texture2D(uTex, tuv + vec2(ca, 0.0)).r;
+      img.g = texture2D(uTex, tuv).g;
+      img.b = texture2D(uTex, tuv - vec2(ca, 0.0)).b;
+
+      float lum = dot(img, vec3(0.299, 0.587, 0.114));
+      vec3 tone = mix(vec3(lum), img, 0.75);
+
+      // gradient: #15301F top-left → ink bottom-right, breathing with the mesh noise
+      float g = clamp(0.62 * (1.0 - uv.x) + 0.55 * uv.y - 0.15 + (r.x - 0.5) * 0.5, 0.0, 1.0);
+      vec3 grad = mix(INK, GREEN, g);
+
+      vec3 dark = grad * 0.45 + tone * 0.045;
+      vec3 lit  = grad * 0.45 + tone * 0.17 + vec3(0.9, 0.95, 0.9) * pow(lum, 2.4) * 0.1 * core;
+      vec3 col  = mix(dark, lit, clamp(spot * 0.45, 0.0, 1.0));
+
+      // vignette + bottom shade
+      vec2 vu = uv - 0.5; vu.x *= ra * 0.75;
+      float vig = 1.0 - smoothstep(0.35, 1.15, length(vu));
+      col *= vig;
+      col *= mix(0.6, 1.0, smoothstep(0.0, 0.35, uv.y));
+
+      // ================= TYPE =================
+      float A = uAmt;
+      float sp2 = spot * spot;
+      vec2 pull = sine * vec2(0.4, 1.0);     // the cursor's local warp
+      float P = uP;
+      float hOut = smoothstep(0.0, 0.7, P);  // handwriting leaving (up)
+      float tIn  = smoothstep(0.35, 0.95, P);// statement arriving (from below)
+      float mid  = sin(P * 3.14159);         // extra turbulence mid-transition
+
+      // HERO 1 — handwriting: emerges out of the warp, rides up and dissolves on scroll
+      float hIn = uHandIn;
+      vec2 wH = vec2(sin(uv.y * 2.0 + T * 0.21) * 0.0025,
+                     sin(uv.x * 2.6 - T * 0.17 + 1.0) * 0.006);
+      vec2 dH = wH * A + pull * 0.07 * sp2 * A
+              + sine * ((1.0 - hIn) * 0.7 + hOut * 0.45)
+              - vec2(0.0, hOut * 0.42);
+      float caH = 0.0006 + 0.0025 * sp2 * A + (1.0 - hIn) * 0.025 + hOut * 0.02;
+      vec3 mH = layer(uv + dH, caH, vec4(0.0, 1.0, 0.0, 0.0))
+              * smoothstep(0.0, 1.0, hIn) * (1.0 - smoothstep(0.3, 0.7, P));
+
+      // HERO 2 — statement: rises in out of the warp; reacts to the cursor, solid white
+      vec2 wT = vec2(sin(uv.y * 3.0 - T * 0.19 + 2.0) * 0.002,
+                     sin(uv.x * 3.4 + T * 0.23) * 0.004);
+      float tHov = 1.0 - tIn;                // cursor lets go of it once it has landed
+      vec2 dT = wT * A + pull * 0.16 * sp2 * A * tHov
+              + sine * (1.0 - tIn) * 0.6
+              + vec2(0.0, (1.0 - tIn) * 0.3);
+      float caT = 0.0005 + 0.006 * sp2 * A * tHov + (1.0 - tIn) * 0.02;
+      vec3 mT = layer(uv + dT, caT, vec4(0.0, 0.0, 1.0, 0.0)) * tIn;
+
+      // MENDA — one logo travelling from the bottom edge (faint) to under the statement (solid)
+      vec2 lsz = uLogoBox.zw - uLogoBox.xy;
+      vec2 wL = vec2(sin(uv.y * 2.2 + T * 0.18) * 0.002,
+                     sin(uv.x * 2.0 - T * 0.15 + 3.0) * 0.004);
+      float lHov = 1.0 - uLogoW;             // same for MENDA once it sits under the statement
+      vec2 dL = wL * A + pull * 0.14 * sp2 * A * lHov + sine * (mid * 0.25 + (1.0 - uIntro) * 0.4);
+      vec2 luv = (uv + dL - uLogoBox.xy) / lsz;
+      float caL = (0.0006 + 0.006 * sp2 * A * lHov + mid * 0.012) / lsz.x;
+      vec3 mL = vec3(logoAt(luv + vec2(caL, 0.0)), logoAt(luv), logoAt(luv - vec2(caL, 0.0))) * uLogoA;
+
+      vec3 ink = vec3(0.93, 0.95, 0.93);
+      ink *= clamp(0.9 + (lum - 0.1) * 0.5, 0.0, 1.05);       // a hint of the embroidery
+      ink *= mix(1.0, vig, 0.25) * (0.9 + 0.15 * spot);        // vignette + light touch the type
+      vec3 inkL = mix(ink, vec3(1.0), uLogoW);
+
+      col = col * (1.0 - mH) + ink * mH;
+      col = col * (1.0 - mL) + inkL * mL;
+      col = col * (1.0 - mT) + vec3(1.0) * mT;                 // statement: pure white, no transparency
+
+      col *= uIntro;
+
+      float gr = hash(gl_FragCoord.xy + fract(T * 7.13) * 173.0) - 0.5;
+      col += gr * 0.05;
+
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `;
+
+  function compile(type, src) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src); gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      console.error(gl.getShaderInfoLog(sh));
+      fail();
+      throw new Error("shader compile failed");
+    }
+    return sh;
+  }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, compile(gl.VERTEX_SHADER, vert));
+  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, frag));
+  gl.linkProgram(prog);
+  gl.useProgram(prog);
+
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+  const aPos = gl.getAttribLocation(prog, "aPos");
+  gl.enableVertexAttribArray(aPos);
+  gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+  const U = {};
+  ["uTex","uRes","uImg","uTime","uMouse","uLight","uIntro","uAmt","uText","uLogo","uLogoV",
+   "uLogoBox","uLogoA","uLogoW","uHandIn","uP"].forEach(n => U[n] = gl.getUniformLocation(prog, n));
+
+  function makeTex(unit) {
+    const t = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0,0,0,0]));
+    gl.activeTexture(gl.TEXTURE0);
+    return t;
+  }
+  const tex = makeTex(0);       // embroidery
+  const textTex = makeTex(1);   // handwriting + statement
+  const logoTex = makeTex(2);   // MENDA (mipmapped once uploaded)
+
+  let imgSize = [1, 1], ready = false, readyAt = 0;
+  const img = new Image();
+  img.onload = () => {
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); }
+    catch (e) { fail(); return; }
+    imgSize = [img.naturalWidth, img.naturalHeight];
+    ready = true; readyAt = performance.now();
+  };
+  img.src = "assets/hero-bordado.webp";
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+    canvas.width = Math.round(hero.clientWidth * dpr);
+    canvas.height = Math.round(hero.clientHeight * dpr);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+  resize();
+
+  // ---- type textures, rasterised exactly where the DOM lays the (hidden) copies out
+  const textCanvas = document.createElement("canvas");
+  const tctx = textCanvas.getContext("2d");
+  const layerCanvas = document.createElement("canvas");
+  const lctx = layerCanvas.getContext("2d");
+  const logoCanvas = document.createElement("canvas");
+  const gctx = logoCanvas.getContext("2d");
+  const handEls = [...hero.querySelectorAll(".hand img")];
+  const tagEl = hero.querySelector(".tag");
+  const logo1 = hero.querySelector(".logo1");
+  const logo2 = hero.querySelector(".logo2");
+  let textAt = 0, box1 = [0, 0, 1, 0.1], box2 = [0.4, 0.3, 0.6, 0.33], logoV = 0.15;
+
+  // statement words grouped into the lines the DOM actually laid out
+  function tagLines() {
+    const lines = [];
+    const walker = document.createTreeWalker(tagEl, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    for (let n; (n = walker.nextNode());) {
+      const re = /\S+/g; let m;
+      while ((m = re.exec(n.data))) {
+        range.setStart(n, m.index); range.setEnd(n, m.index + m[0].length);
+        const r = range.getBoundingClientRect();
+        let line = lines.find(l => Math.abs(l.mid - (r.top + r.height / 2)) < r.height * 0.5);
+        if (!line) lines.push(line = { mid: r.top + r.height / 2, words: [], l: r.left, r: r.right });
+        line.words.push(m[0]); line.l = Math.min(line.l, r.left); line.r = Math.max(line.r, r.right);
+      }
+    }
+    return lines;
+  }
+
+  async function buildText() {
+    await Promise.all([logo1, ...handEls].map(i => i.decode().catch(() => {})));
+    await document.fonts.ready;
+    // measure the hero untransformed (it scales/rotates once the body comes in)
+    const saved = hero.style.transform; hero.style.transform = "";
+    const W = canvas.width, H = canvas.height, dpr = W / hero.clientWidth;
+    const hr = hero.getBoundingClientRect();
+    const rel = el => {
+      const r = el.getBoundingClientRect();
+      return { x: r.left - hr.left, y: r.top - hr.top, w: r.width, h: r.height, el };
+    };
+    const hands = handEls.map(rel), r1 = rel(logo1), r2 = rel(logo2);
+    const cs = getComputedStyle(tagEl);
+    const lines = tagLines().map(l => ({ ...l, cx: (l.l + l.r) / 2 - hr.left, cy: l.mid - hr.top }));
+    hero.style.transform = saved;
+
+    textCanvas.width = layerCanvas.width = W;
+    textCanvas.height = layerCanvas.height = H;
+    tctx.globalCompositeOperation = "source-over";
+    tctx.fillStyle = "#000"; tctx.fillRect(0, 0, W, H);
+    const pack = (color, draw) => {
+      lctx.globalCompositeOperation = "source-over";
+      lctx.clearRect(0, 0, W, H);
+      lctx.fillStyle = "#fff";
+      draw(lctx);
+      lctx.globalCompositeOperation = "source-in";
+      lctx.fillStyle = color; lctx.fillRect(0, 0, W, H);
+      tctx.globalCompositeOperation = "lighter";
+      tctx.drawImage(layerCanvas, 0, 0);
+    };
+    pack("#0f0", c => hands.forEach(h => c.drawImage(h.el, h.x * dpr, h.y * dpr, h.w * dpr, h.h * dpr)));
+    pack("#00f", c => {
+      c.font = `${cs.fontStyle} ${cs.fontWeight} ${parseFloat(cs.fontSize) * dpr}px Archivo`;
+      if ("letterSpacing" in c) c.letterSpacing = `${(parseFloat(cs.letterSpacing) || 0) * dpr}px`;
+      c.textAlign = "center"; c.textBaseline = "middle";
+      lines.forEach(l => c.fillText(l.words.join(" "), l.cx * dpr, l.cy * dpr));
+    });
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, textTex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, textCanvas);
+
+    // MENDA: power-of-two texture with mipmaps so it stays clean from full-bleed down to small
+    const S = r1.w * dpr > 2048 ? 4096 : 2048;
+    logoCanvas.width = S; logoCanvas.height = S / 4;
+    const lh = S * 195 / 1360;
+    gctx.clearRect(0, 0, S, S / 4);
+    gctx.drawImage(logo1, 0, 0, S, lh);
+    logoV = lh / (S / 4);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, logoTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, logoCanvas);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.activeTexture(gl.TEXTURE0);
+
+    const W0 = hr.width, H0 = hr.height;
+    const box = r => [r.x / W0, 1 - (r.y + r.h) / H0, (r.x + r.w) / W0, 1 - r.y / H0];
+    box1 = box(r1); box2 = box(r2);
+    if (!textAt) textAt = performance.now();
+  }
+  buildText();
+
+  let rt;
+  window.addEventListener("resize", () => {
+    resize();
+    clearTimeout(rt); rt = setTimeout(buildText, 120);
+  });
+
+  // pointer
+  const target = { x: 0.62, y: 0.58 }, cur = { x: 0.62, y: 0.58 };
+  let lastMove = -1e9, light = 0, lightTarget = 0.8;
+  const cursorEl = document.getElementById("cursor");
+  const cpos = { x: 0, y: 0 }, cdraw = { x: 0, y: 0 };
+
+  hero.addEventListener("pointermove", e => {
+    const r = hero.getBoundingClientRect();
+    target.x = (e.clientX - r.left) / r.width;
+    target.y = 1 - (e.clientY - r.top) / r.height;
+    cpos.x = e.clientX; cpos.y = e.clientY;
+    lastMove = performance.now();
+    lightTarget = 1;
+    cursorEl.classList.add("on");
+  });
+  hero.addEventListener("pointerleave", () => { lightTarget = 0.8; cursorEl.classList.remove("on"); });
+  hero.querySelectorAll("a").forEach(a => {
+    a.addEventListener("mouseenter", () => cursorEl.classList.add("link"));
+    a.addEventListener("mouseleave", () => cursorEl.classList.remove("link"));
+  });
+
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const t0 = performance.now();
+  const clamp01 = x => Math.min(1, Math.max(0, x));
+  const outCubic = x => 1 - Math.pow(1 - x, 3);
+  const inOut = x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  const lerp = (a, b, k) => a + (b - a) * k;
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (SCROLL.covered) return;          // body fully over the hero: stop drawing
+    const t = (now - t0) / 1000;
+
+    if (now - lastMove > 2500) {
+      target.x = 0.5 + 0.28 * Math.sin(t * 0.17) + 0.08 * Math.sin(t * 0.41);
+      target.y = 0.56 + 0.18 * Math.cos(t * 0.13);
+    }
+    const k = now - lastMove > 2500 ? 0.012 : 0.075;
+    cur.x += (target.x - cur.x) * k;
+    cur.y += (target.y - cur.y) * k;
+    light += (lightTarget - light) * 0.03;
+
+    cdraw.x += (cpos.x - cdraw.x) * 0.22;
+    cdraw.y += (cpos.y - cdraw.y) * 0.22;
+    cursorEl.style.transform = `translate3d(${cdraw.x}px, ${cdraw.y}px, 0)`;
+
+    const intro = ready ? clamp01((now - readyAt) / 1700) : 0;
+    const easeIntro = outCubic(intro);
+
+    // handwriting gets MENDA's old entrance: out of the warp, ~1.7s
+    const go = ready && textAt;
+    const tStart = Math.max(readyAt, textAt) + 100;
+    const handIn = !go ? 0 : reduce ? 1 : outCubic(clamp01((now - tStart) / 1700));
+
+    // MENDA travels bottom → under the statement, and goes from faint to solid
+    const P = SCROLL.p;
+    const e = inOut(clamp01((P - 0.3) / 0.65));
+    const lb = box1.map((v, i) => lerp(v, box2[i], e));
+
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, logoTex);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, textTex);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.uniform1i(U.uTex, 0);
+    gl.uniform1i(U.uText, 1);
+    gl.uniform1i(U.uLogo, 2);
+    gl.uniform1f(U.uLogoV, logoV);
+    gl.uniform4f(U.uLogoBox, lb[0], lb[1], lb[2], lb[3]);
+    gl.uniform1f(U.uLogoA, lerp(0.1, 1, e) * (go ? easeIntro : 0));
+    gl.uniform1f(U.uLogoW, e);
+    gl.uniform1f(U.uHandIn, handIn);
+    gl.uniform1f(U.uP, P);
+    gl.uniform2f(U.uRes, canvas.width, canvas.height);
+    gl.uniform2f(U.uImg, imgSize[0], imgSize[1]);
+    gl.uniform1f(U.uTime, reduce ? 0 : t);
+    gl.uniform2f(U.uMouse, cur.x, cur.y);
+    gl.uniform1f(U.uLight, light * easeIntro);
+    gl.uniform1f(U.uIntro, easeIntro);
+    gl.uniform1f(U.uAmt, easeIntro);   // sine fixed at the old slider's midpoint
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+  requestAnimationFrame(frame);
+})();
+
+/* ---------- brands: the logo row slides sideways with the scroll (desktop only) ---------- */
+(() => {
+  const rail = document.getElementById("brands-rail");
+  if (!rail) return;
+  const track = rail.parentElement;
+  const list = rail.querySelector(".brands__list");
+  const desk = matchMedia("(min-width: 821px)");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const SPEED = 0.45;                          // px of sideways travel per px of scroll; down → left, up → right
+  const EASE = 0.12;                           // same follow factor as the hero's scroll (smooths wheel steps)
+  let setW = 0, visible = false, raf = 0, cur = null;
+
+  const active = () => desk.matches && !reduced.matches;
+  // enough copies of the list to always cover the track plus one set to wrap into
+  const fill = () => {
+    rail.querySelectorAll(".brands__list[aria-hidden]").forEach(c => c.remove());
+    setW = list.offsetWidth;                   // one set, including its trailing gap
+    if (!active() || !setW) return;
+    const copies = Math.ceil(track.offsetWidth / setW) + 1;
+    for (let i = 0; i < copies; i++) {
+      const c = list.cloneNode(true);
+      c.setAttribute("aria-hidden", "true");
+      c.querySelectorAll("img").forEach(img => { img.alt = ""; img.loading = "eager"; });
+      rail.appendChild(c);
+    }
+  };
+  const draw = () => {
+    raf = 0;
+    if (!active() || !setW) { rail.style.transform = ""; cur = null; return; }
+    const target = -track.getBoundingClientRect().top * SPEED;
+    cur = cur === null ? target : cur + (target - cur) * EASE;
+    if (Math.abs(target - cur) < 0.1) cur = target;
+    const d = cur % setW;
+    rail.style.transform = `translate3d(${-(d < 0 ? d + setW : d)}px,0,0)`;
+    if (cur !== target) raf = requestAnimationFrame(draw);   // keep easing until it settles
+  };
+  const request = () => { if (visible && !raf) raf = requestAnimationFrame(draw); };
+
+  new IntersectionObserver(es => { visible = es[0].isIntersecting; request(); }).observe(track);
+  addEventListener("scroll", request, { passive: true });
+  const reset = () => { fill(); draw(); };
+  addEventListener("resize", reset);
+  desk.addEventListener("change", reset);
+  reduced.addEventListener("change", reset);
+  // logo size comes from CSS, so the row can be measured before the images load
+  reset();
+})();
