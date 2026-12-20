@@ -516,6 +516,8 @@ const REEL = {
     resize();
     clearTimeout(rt); rt = setTimeout(buildText, 120);
   });
+  // desktop/mobile lettering swaps via <picture>: repaint once the new file has loaded
+  handEls.forEach(i => i.addEventListener("load", () => { clearTimeout(rt); rt = setTimeout(buildText, 60); }));
 
   // pointer
   const target = { x: 0.62, y: 0.58 }, cur = { x: 0.62, y: 0.58 };
@@ -608,15 +610,17 @@ const REEL = {
   const list = rail.querySelector(".brands__list");
   const desk = matchMedia("(min-width: 821px)");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  const SPEED = 0.45;                          // px of sideways travel per px of scroll; down → left, up → right
+  const TURNS = 1.25;                          // full passes of the logo set while the row crosses the screen; down → left, up → right
   const EASE = 0.12;                           // same follow factor as the hero's scroll (smooths wheel steps)
-  let setW = 0, visible = false, raf = 0, cur = null;
+  let setW = 0, speed = 0, visible = false, raf = 0, cur = null;
 
   const active = () => desk.matches && !reduced.matches;
   // enough copies of the list to always cover the track plus one set to wrap into
   const fill = () => {
     rail.querySelectorAll(".brands__list[aria-hidden]").forEach(c => c.remove());
     setW = list.offsetWidth;                   // one set, including its trailing gap
+    // the row is on screen for (viewport + its own height) px of scroll: spread TURNS sets over that
+    speed = setW * TURNS / (innerHeight + track.offsetHeight);
     if (!active() || !setW) return;
     const copies = Math.ceil(track.offsetWidth / setW) + 1;
     for (let i = 0; i < copies; i++) {
@@ -629,7 +633,7 @@ const REEL = {
   const draw = () => {
     raf = 0;
     if (!active() || !setW) { rail.style.transform = ""; cur = null; return; }
-    const target = -track.getBoundingClientRect().top * SPEED;
+    const target = -track.getBoundingClientRect().top * speed;
     cur = cur === null ? target : cur + (target - cur) * EASE;
     if (Math.abs(target - cur) < 0.1) cur = target;
     const d = cur % setW;
@@ -638,7 +642,13 @@ const REEL = {
   };
   const request = () => { if (visible && !raf) raf = requestAnimationFrame(draw); };
 
-  new IntersectionObserver(es => { visible = es[0].isIntersecting; request(); }).observe(track);
+  // off screen the row isn't updated, so its last position goes stale: drop it and snap on re-entry
+  // (otherwise the easing would spin through the whole gap the moment the row comes into view)
+  new IntersectionObserver(es => {
+    visible = es[0].isIntersecting;
+    if (!visible) { cancelAnimationFrame(raf); raf = 0; cur = null; }
+    request();
+  }).observe(track);
   addEventListener("scroll", request, { passive: true });
   const reset = () => { fill(); draw(); };
   addEventListener("resize", reset);

@@ -50,7 +50,7 @@
     transform-origin: 50% 50%;
     will-change: transform;
     /* measured from the layouts (1440 desktop) */
-    --hs: 0.094vw;                        /* handwriting: vw per SVG unit (898 units ≈ 84vw) */
+    --hand-w: 84vw;                       /* hero handwriting width */
     --tag: clamp(24px, 3.6vw, 64px);      /* hero 2 statement */
     --l1w: 101vw;                         /* MENDA at the bottom of hero 1 */
     --l2w: 20.1vw;                        /* MENDA under the statement in hero 2 */
@@ -78,10 +78,8 @@
   .hand {
     position: absolute; left: 50%; top: 50%;
     transform: translate(-50%, -50%);
-    display: flex; justify-content: center; align-items: flex-start;
   }
-  .hand .h1 { width: calc(568 * var(--hs)); }
-  .hand .h2 { width: calc(330 * var(--hs)); }
+  .hand img { display: block; width: var(--hand-w); height: auto; }
 
   /* hero 1: MENDA glued to the bottom edge, barely there */
   .logo1 {
@@ -345,11 +343,9 @@
   .foot__sign { display: block; width: clamp(200px, 20vw, 290px); height: auto; margin: 0 auto; }
 
   @media (max-width: 820px) {
-    .hero { cursor: auto; --hs: 0.155vw; --tag: 7.6vw; --l2w: 44vw; --l2gap: 10vw; }
+    .hero { cursor: auto; --hand-w: 88vw; --tag: 7.6vw; --l2w: 44vw; --l2gap: 10vw; }
     .hero__nav { top: 22px; left: 14px; right: 14px; }
     .cursor { display: none; }
-    .hand { flex-direction: column; align-items: center; }
-    .hand .h2 { margin-top: calc(var(--hs) * -10); }
     .tag span { display: inline; }
     .intro__hand { width: 88vw; }
     .svc__name { font-size: 15vw; }
