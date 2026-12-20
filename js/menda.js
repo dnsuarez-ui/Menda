@@ -46,14 +46,19 @@ const SCROLL = { p: 0, pRaw: 0, p2: 0, covered: false };
     if (!form.reportValidity()) return;
     const d = new FormData(form);
     const body = `${d.get("message") || ""}\n\n— ${d.get("name")} (${d.get("email")})`;
-    location.href = `mailto:info@menda.design?subject=${encodeURIComponent("Hello Menda — " + d.get("name"))}&body=${encodeURIComponent(body)}`;
+    const hello = window.mendaI18n ? mendaI18n.t("form.subject") : "Hello Menda";
+    location.href = `mailto:info@menda.design?subject=${encodeURIComponent(hello + " — " + d.get("name"))}&body=${encodeURIComponent(body)}`;
   });
 
   // live clocks (placeholder copy)
   const times = [...document.querySelectorAll("time[data-tz]")];
-  const fmt = tz => new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit", hour12: true, ...(tz ? { timeZone: tz } : {}) });
+  // English: 02:05 PM · Spanish: 14:05
+  const fmt = tz => document.documentElement.lang === "es"
+    ? new Intl.DateTimeFormat("es-ES", { hour: "2-digit", minute: "2-digit", hour12: false, ...(tz ? { timeZone: tz } : {}) })
+    : new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit", hour12: true, ...(tz ? { timeZone: tz } : {}) });
   const clocks = () => times.forEach(t => t.textContent = fmt(t.dataset.tz).format(new Date()));
   clocks(); setInterval(clocks, 15000);
+  document.addEventListener("menda:lang", clocks);
 })();
 
 /* ---------- hover reel on the services (desktop + mouse only) ---------- */
@@ -516,8 +521,10 @@ const REEL = {
     resize();
     clearTimeout(rt); rt = setTimeout(buildText, 120);
   });
-  // desktop/mobile lettering swaps via <picture>: repaint once the new file has loaded
+  // desktop/mobile or EN/ES lettering swaps: repaint once the new file has loaded
   handEls.forEach(i => i.addEventListener("load", () => { clearTimeout(rt); rt = setTimeout(buildText, 60); }));
+  // language switch rewrites the statement: repaint it (the lettering repaints on its own load)
+  document.addEventListener("menda:lang", () => { clearTimeout(rt); rt = setTimeout(buildText, 60); });
 
   // pointer
   const target = { x: 0.62, y: 0.58 }, cur = { x: 0.62, y: 0.58 };

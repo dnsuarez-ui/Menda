@@ -92,7 +92,7 @@ We don't just throw prompts at a screen and call it a day. We get involved, unde
 
 ### ES
 
-**Título:** ¿Quién es Menda?
+**Título:** Quién es Menda?
 
 Menda es un estudio de diseño independiente que crea marcas, sitios web y experiencias. Nuestro equipo tiene una media de más de 15 años de experiencia en diseño, publicidad y desarrollo web. Trabajamos con pequeños negocios, grandes marcas y empresas tecnológicas.
 
@@ -129,7 +129,7 @@ No nos limitamos a lanzar prompts a una pantalla y cruzar los dedos. Nos implica
 
 **Título:** Habla con Menda
 
-**Introducción:** ¿No te van los formularios?
+**Introducción:** No te van los formularios?
 
 **Campos del formulario:**
 - Cómo te llamamos?

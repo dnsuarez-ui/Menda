@@ -200,10 +200,12 @@
     font-weight: 700; font-size: clamp(28px, 4.3vw, 72px);
     line-height: 1.15; letter-spacing: -0.01em;
   }
-  .intro__hand { width: min(50vw, 721px); height: auto; margin: clamp(20px, 2.6vw, 40px) auto 0; }
+  /* lettering keeps one letter size across languages: each SVG scales from its own export width (--w),
+     1:1 from 1440px up, then down with the viewport (0.0694vw ≈ 1px at 1440) */
+  .intro__hand { width: min(calc(var(--w) * 0.0694vw), calc(var(--w) * 1px)); height: auto; margin: clamp(20px, 2.6vw, 40px) auto 0; }
 
   /* handwritten lines shared by the body */
-  .hand-svg { display: block; height: auto; }
+  .hand-svg { display: block; height: auto; max-width: 100%; }
 
   /* services */
   .svc { position: relative; list-style: none; margin: 0 var(--side); border-top: 1px solid var(--line); }
@@ -293,7 +295,7 @@
     font-weight: 700; font-size: clamp(19px, 2.15vw, 32px); line-height: 1.25; letter-spacing: -0.01em;
   }
   .studio__hand { margin-top: clamp(28px, 2.9vw, 42px); }
-  .studio__hand img { width: clamp(220px, 22.4vw, 323px); flex: none; }
+  .studio__hand img { width: clamp(calc(var(--w) * 0.68px), calc(var(--w) * 0.0694vw), calc(var(--w) * 1px)); flex: none; }
 
   /* contact */
   .talk {
@@ -311,7 +313,7 @@
   .talk__info b { display: block; font-weight: 700; }
   .talk__info a:hover b { text-decoration: underline; text-underline-offset: .2em; }
   .talk__human { margin-top: auto; align-self: flex-end; padding-top: 40px; transition: opacity .3s; }
-  .talk__human img { width: clamp(200px, 19vw, 274px); }
+  .talk__human img { width: clamp(calc(var(--w) * 0.73px), calc(var(--w) * 0.0694vw), calc(var(--w) * 1px)); }
   .talk__human:hover { opacity: .7; }
 
   .form { display: flex; flex-direction: column; font-size: clamp(14px, 1.2vw, 17px); }
@@ -347,7 +349,7 @@
     .hero__nav { top: 22px; left: 14px; right: 14px; }
     .cursor { display: none; }
     .tag span { display: inline; }
-    .intro__hand { width: 88vw; }
+    .intro__hand { width: min(88vw, calc(var(--w) * 0.122vw)); }
     .svc__name { font-size: 15vw; }
     .brands__track { padding: 0 var(--side); -webkit-mask-image: none; mask-image: none; }
     .brands__rail { display: block; width: auto; transform: none !important; }
@@ -362,3 +364,6 @@
   @media (prefers-reduced-motion: reduce) {
     .fade { animation-duration: .01s; animation-delay: 0s; }
   }
+
+/* language bootstrap: hide the page for a moment while Spanish is applied (see <head> and js/i18n.js) */
+.i18n-wait body { visibility: hidden; }
