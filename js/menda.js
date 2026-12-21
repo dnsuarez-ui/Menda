@@ -4,39 +4,48 @@ const SCROLL = { p: 0, pRaw: 0, p2: 0, covered: false };
   const hero = document.getElementById("hero");
   const page = document.getElementById("page");
   const rows = [...document.querySelectorAll(".svc__row")];
-  let lastHero = "", lastPage = "";
+  let lastHero = "", lastPage = "", lastP = "", raf = 0;
 
+  // runs on scroll/resize and keeps going only while something is still settling (no idle loop)
   function tick() {
+    raf = 0;
+    // read all layout first, then write: one layout per frame
     const vh = innerHeight;
-    // hero 1 → hero 2 over the first ~0.9 screens of scroll
-    SCROLL.pRaw = Math.min(1, Math.max(0, scrollY / (vh * 0.9)));
-    SCROLL.p += (SCROLL.pRaw - SCROLL.p) * 0.12;
-    if (Math.abs(SCROLL.pRaw - SCROLL.p) < 1e-4) SCROLL.p = SCROLL.pRaw;
-    hero.style.setProperty("--p", SCROLL.p.toFixed(4));
-
-    // body slides over the hero (21st "hero scroll animation", in vanilla)
     const top = page.getBoundingClientRect().top;
-    const p2 = Math.min(1, Math.max(0, 1 - top / vh));
-    SCROLL.p2 = p2; SCROLL.covered = top <= 0;
-    const h = p2 > 0 ? `scale(${1 - 0.2 * p2}) rotate(${-5 * p2}deg)` : "";
-    const b = p2 < 1 ? `scale(${0.8 + 0.2 * p2}) rotate(${5 * (1 - p2)}deg)` : "";
-    if (h !== lastHero) hero.style.transform = lastHero = h;
-    if (b !== lastPage) page.style.transform = lastPage = b;
-    page.classList.toggle("is-covered", top <= 0);
-    page.classList.toggle("is-scrolled", top < -8);
-
-    // service row nearest the middle of the screen is "on"
-    let best = null, bd = Infinity;
+    let best = null, bd = Infinity;             // service row nearest the middle of the screen is "on"
     for (const r of rows) {
       const rr = r.getBoundingClientRect();
       const d = Math.abs(rr.top + rr.height / 2 - vh / 2);
       if (d < bd) { bd = d; best = r; }
     }
+
+    // hero 1 → hero 2 over the first ~0.9 screens of scroll
+    SCROLL.pRaw = Math.min(1, Math.max(0, scrollY / (vh * 0.9)));
+    SCROLL.p += (SCROLL.pRaw - SCROLL.p) * 0.12;
+    if (Math.abs(SCROLL.pRaw - SCROLL.p) < 1e-4) SCROLL.p = SCROLL.pRaw;
+    const pStr = SCROLL.p.toFixed(4);
+    if (pStr !== lastP) hero.style.setProperty("--p", lastP = pStr);
+
+    // body slides over the hero (21st "hero scroll animation", in vanilla)
+    const p2 = Math.min(1, Math.max(0, 1 - top / vh));
+    SCROLL.p2 = p2; SCROLL.covered = top <= 0;
+    const h = p2 > 0 ? `scale(${1 - 0.2 * p2}) rotate(${-5 * p2}deg)` : "";
+    const b = p2 < 1 ? `scale(${0.8 + 0.2 * p2}) rotate(${5 * (1 - p2)}deg)` : "";
+    const moved = h !== lastHero || b !== lastPage;
+    if (h !== lastHero) hero.style.transform = lastHero = h;
+    if (b !== lastPage) page.style.transform = lastPage = b;
+    page.classList.toggle("is-covered", top <= 0);
+    page.classList.toggle("is-scrolled", top < -8);
     rows.forEach(r => r.classList.toggle("is-on", r === best));
 
-    requestAnimationFrame(tick);
+    // the body's own transform moves what we measure, so keep going until it settles too
+    if (SCROLL.p !== SCROLL.pRaw || moved) request();
   }
-  requestAnimationFrame(tick);
+  const request = () => { if (!raf) raf = requestAnimationFrame(tick); };
+  addEventListener("scroll", request, { passive: true });
+  addEventListener("resize", request);
+  addEventListener("load", request);            // fonts/images can shift the rows
+  request();
 
 
   // contact form: no backend yet, so it hands off to a prefilled email
@@ -372,6 +381,11 @@ const REEL = {
   gl.attachShader(prog, compile(gl.VERTEX_SHADER, vert));
   gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, frag));
   gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+    console.error(gl.getProgramInfoLog(prog));
+    fail();
+    throw new Error("shader link failed");
+  }
   gl.useProgram(prog);
 
   const buf = gl.createBuffer();
@@ -400,6 +414,10 @@ const REEL = {
   const tex = makeTex(0);       // embroidery
   const textTex = makeTex(1);   // handwriting + statement
   const logoTex = makeTex(2);   // MENDA (mipmapped once uploaded)
+  // each texture lives on its own unit for good: point the samplers once
+  gl.uniform1i(U.uTex, 0);
+  gl.uniform1i(U.uText, 1);
+  gl.uniform1i(U.uLogo, 2);
 
   let imgSize = [1, 1], ready = false, readyAt = 0;
   const img = new Image();
@@ -414,11 +432,14 @@ const REEL = {
   };
   img.src = "assets/hero-bordado.webp";
 
+  // returns true when the drawing buffer changed (assigning the same size would still wipe it)
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
-    canvas.width = Math.round(hero.clientWidth * dpr);
-    canvas.height = Math.round(hero.clientHeight * dpr);
-    gl.viewport(0, 0, canvas.width, canvas.height);
+    const w = Math.round(hero.clientWidth * dpr), h = Math.round(hero.clientHeight * dpr);
+    if (w === canvas.width && h === canvas.height) return false;
+    canvas.width = w; canvas.height = h;
+    gl.viewport(0, 0, w, h);
+    return true;
   }
   resize();
 
@@ -517,8 +538,9 @@ const REEL = {
   buildText();
 
   let rt;
+  // mobile fires resize whenever the URL bar slides; the hero (100svh) doesn't change, so skip those
   window.addEventListener("resize", () => {
-    resize();
+    if (!resize()) return;
     clearTimeout(rt); rt = setTimeout(buildText, 120);
   });
   // desktop/mobile or EN/ES lettering swaps: repaint once the new file has loaded
@@ -554,7 +576,12 @@ const REEL = {
   const inOut = x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
   const lerp = (a, b, k) => a + (b - a) * k;
 
+  // GPU reset / mobile reclaiming memory: drop to the CSS version instead of a black, textless hero
+  let lost = false;
+  canvas.addEventListener("webglcontextlost", () => { lost = true; fail(); });
+
   function frame(now) {
+    if (lost) return;
     requestAnimationFrame(frame);
     if (SCROLL.covered) return;          // body fully over the hero: stop drawing
     const t = (now - t0) / 1000;
@@ -585,12 +612,6 @@ const REEL = {
     const e = inOut(clamp01((P - 0.3) / 0.65));
     const lb = box1.map((v, i) => lerp(v, box2[i], e));
 
-    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, logoTex);
-    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, textTex);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.uniform1i(U.uTex, 0);
-    gl.uniform1i(U.uText, 1);
-    gl.uniform1i(U.uLogo, 2);
     gl.uniform1f(U.uLogoV, logoV);
     gl.uniform4f(U.uLogoBox, lb[0], lb[1], lb[2], lb[3]);
     gl.uniform1f(U.uLogoA, lerp(0.1, 1, e) * (go ? easeIntro : 0));
