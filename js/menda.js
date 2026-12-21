@@ -186,6 +186,13 @@ const REEL = {
 })();
 
 /* ---------- hero WebGL ---------- */
+// Performance knobs. To go back to the original look/cost: FBM_OCTAVES = 5, ADAPTIVE_DPR = false.
+const HERO_PERF = {
+  FBM_OCTAVES: 3,       // noise layers in the background drift (was 5; layers 4–5 are barely visible)
+  ADAPTIVE_DPR: true,   // lower the render resolution step by step if the device can't hold ~50fps
+  MAX_DPR: 1.75,        // sharpest the hero ever renders
+  MIN_DPR: 1.0,         // never below this (keeps the type crisp)
+};
 (() => {
   const canvas = document.getElementById("gl");
   const hero = document.getElementById("hero");
@@ -233,8 +240,8 @@ const REEL = {
     }
     float fbm(vec2 p) {
       float v = 0.0, a = 0.5;
-      for (int i = 0; i < 5; i++) { v += a * noise(p); p = p * 2.03 + 17.1; a *= 0.5; }
-      return v;
+      for (int i = 0; i < ${HERO_PERF.FBM_OCTAVES}; i++) { v += a * noise(p); p = p * 2.03 + 17.1; a *= 0.5; }
+      return v * ${(0.96875 / (1 - Math.pow(0.5, HERO_PERF.FBM_OCTAVES))).toFixed(6)};   // same range as 5 octaves
     }
     vec2 mirror(vec2 p) { return 1.0 - abs(1.0 - mod(p, 2.0)); }
     vec3 layer(vec2 p, float ca, vec4 sel) {
@@ -433,8 +440,9 @@ const REEL = {
   img.src = "assets/hero-bordado.webp";
 
   // returns true when the drawing buffer changed (assigning the same size would still wipe it)
+  let dprCap = HERO_PERF.MAX_DPR;
   function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+    const dpr = Math.min(window.devicePixelRatio || 1, dprCap);
     const w = Math.round(hero.clientWidth * dpr), h = Math.round(hero.clientHeight * dpr);
     if (w === canvas.width && h === canvas.height) return false;
     canvas.width = w; canvas.height = h;
@@ -580,10 +588,26 @@ const REEL = {
   let lost = false;
   canvas.addEventListener("webglcontextlost", () => { lost = true; fail(); });
 
+  // adaptive resolution: average the frame time over ~1s of steady drawing; if it's slower than ~48fps,
+  // render one notch smaller (and rebuild the type at the new size). Only ever steps down, so it can't flicker.
+  const perf = { last: 0, sum: 0, n: 0 };
+  function adapt(now) {
+    const dt = now - perf.last; perf.last = now;
+    if (!HERO_PERF.ADAPTIVE_DPR || dprCap <= HERO_PERF.MIN_DPR) return;
+    if (!ready || !textAt || now - readyAt < 2500 || dt > 100) { perf.sum = perf.n = 0; return; }   // intro, tab switch, hitch
+    perf.sum += dt; perf.n++;
+    if (perf.n < 60) return;
+    const avg = perf.sum / perf.n; perf.sum = perf.n = 0;
+    if (avg <= 1000 / 48) return;
+    dprCap = Math.max(HERO_PERF.MIN_DPR, dprCap - 0.25);
+    if (resize()) { clearTimeout(rt); rt = setTimeout(buildText, 0); }
+  }
+
   function frame(now) {
     if (lost) return;
     requestAnimationFrame(frame);
-    if (SCROLL.covered) return;          // body fully over the hero: stop drawing
+    if (SCROLL.covered) { perf.last = 0; return; }   // body fully over the hero: stop drawing
+    adapt(now);
     const t = (now - t0) / 1000;
 
     if (now - lastMove > 2500) {
