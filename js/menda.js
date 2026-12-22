@@ -326,10 +326,11 @@ const HERO_PERF = {
       // cursor drags the waves around it
       sine += (uv - uMouse) * -0.08 * spot;
       tuv += sine * boost;
+      tuv += sine * (1.0 - uIntro) * 0.6;   // the embroidery emerges out of the warp, then settles
       tuv = mirror(tuv);
 
       // chromatic split grows where the warp is steep
-      float ca = 0.0015 * spot + 0.003 * boost * abs(cos(a1));
+      float ca = 0.0015 * spot + 0.003 * boost * abs(cos(a1)) + (1.0 - uIntro) * 0.02;
       vec3 img;
       img.r = texture2D(uTex, tuv + vec2(ca, 0.0)).r;
       img.g = texture2D(uTex, tuv).g;
@@ -351,6 +352,7 @@ const HERO_PERF = {
       float vig = 1.0 - smoothstep(0.35, 1.15, length(vu));
       col *= vig;
       col *= mix(0.6, 1.0, smoothstep(0.0, 0.35, uv.y));
+      col *= uIntro;                         // background only: the type doesn't wait for the photo
 
       // ================= TYPE =================
       float A = uAmt;
@@ -400,8 +402,6 @@ const HERO_PERF = {
       col = col * (1.0 - mH) + ink * mH;
       col = col * (1.0 - mL) + inkL * mL;
       col = col * (1.0 - mT) + vec3(1.0) * mT;                 // statement: pure white, no transparency
-
-      col *= uIntro;
 
       float gr = hash(gl_FragCoord.xy + fract(T * 7.13) * 173.0) - 0.5;
       col += gr * 0.05;
@@ -473,7 +473,8 @@ const HERO_PERF = {
     imgSize = [img.naturalWidth, img.naturalHeight];
     ready = true; readyAt = performance.now();
   };
-  img.src = "assets/hero-bordado.webp";
+  // phones get a lighter photo (same breakpoint as the CSS and the <link rel=preload> in the head)
+  img.src = matchMedia("(max-width: 820px)").matches ? "assets/hero-bordado-mobile.webp" : "assets/hero-bordado.webp";
 
   // returns true when the drawing buffer changed (assigning the same size would still wipe it)
   let dprCap = HERO_PERF.MAX_DPR;
@@ -662,10 +663,9 @@ const HERO_PERF = {
     const intro = ready ? clamp01((now - readyAt) / 1700) : 0;
     const easeIntro = outCubic(intro);
 
-    // handwriting gets MENDA's old entrance: out of the warp, ~1.7s
-    const go = ready && textAt;
-    const tStart = Math.max(readyAt, textAt) + 100;
-    const handIn = !go ? 0 : reduce ? 1 : outCubic(clamp01((now - tStart) / 1700));
+    // the type comes in as soon as it's ready, out of the warp (~1.7s); the photo emerges whenever it lands
+    const go = !!textAt;
+    const handIn = !go ? 0 : reduce ? 1 : outCubic(clamp01((now - textAt - 100) / 1700));
 
     // MENDA travels bottom → under the statement, and goes from faint to solid
     const P = SCROLL.p;
@@ -674,7 +674,7 @@ const HERO_PERF = {
 
     gl.uniform1f(U.uLogoV, logoV);
     gl.uniform4f(U.uLogoBox, lb[0], lb[1], lb[2], lb[3]);
-    gl.uniform1f(U.uLogoA, lerp(0.1, 1, e) * (go ? easeIntro : 0));
+    gl.uniform1f(U.uLogoA, lerp(0.1, 1, e) * handIn);
     gl.uniform1f(U.uLogoW, e);
     gl.uniform1f(U.uHandIn, handIn);
     gl.uniform1f(U.uP, P);
@@ -684,7 +684,7 @@ const HERO_PERF = {
     gl.uniform2f(U.uMouse, cur.x, cur.y);
     gl.uniform1f(U.uLight, light * easeIntro);
     gl.uniform1f(U.uIntro, easeIntro);
-    gl.uniform1f(U.uAmt, easeIntro);   // sine fixed at the old slider's midpoint
+    gl.uniform1f(U.uAmt, Math.max(easeIntro, handIn));   // sine fixed at the old slider's midpoint
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
   requestAnimationFrame(frame);
