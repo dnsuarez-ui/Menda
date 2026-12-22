@@ -233,10 +233,15 @@ const HERO_PERF = {
   const canvas = document.getElementById("gl");
   const hero = document.getElementById("hero");
   const root = document.documentElement;
-  const gl = canvas.getContext("webgl", { antialias: false, premultipliedAlpha: false });
-  if (!gl) { root.classList.add("no-webgl"); return; }
+  // failIfMajorPerformanceCaveat: no context when WebGL would run in software (no GPU / GPU blocklisted).
+  // The shader then costs 150–500ms of CPU per frame and freezes the page: show the static hero instead.
+  const gl = canvas.getContext("webgl", { antialias: false, premultipliedAlpha: false, failIfMajorPerformanceCaveat: true });
+  const dbg = gl && gl.getExtension("WEBGL_debug_renderer_info");
+  const software = dbg && /swiftshader|llvmpipe|softpipe|software|basic render/i.test(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL));
+  if (!gl || software) { root.classList.add("no-webgl"); return; }
   root.classList.add("gl-text");
-  const fail = () => { root.classList.add("no-webgl"); root.classList.remove("gl-text"); canvas.style.display = "none"; };
+  let dead = false;
+  const fail = () => { dead = true; root.classList.add("no-webgl"); root.classList.remove("gl-text"); canvas.style.display = "none"; };
 
   const vert = `
     attribute vec2 aPos;
@@ -473,7 +478,7 @@ const HERO_PERF = {
     imgSize = [img.naturalWidth, img.naturalHeight];
     ready = true; readyAt = performance.now();
   };
-  // phones get a lighter photo (same breakpoint as the CSS and the <link rel=preload> in the head)
+  // phones get a lighter photo (same breakpoint as the CSS)
   img.src = matchMedia("(max-width: 820px)").matches ? "assets/hero-bordado-mobile.webp" : "assets/hero-bordado.webp";
 
   // returns true when the drawing buffer changed (assigning the same size would still wipe it)
@@ -627,9 +632,13 @@ const HERO_PERF = {
 
   // adaptive resolution: average the frame time over ~1s of steady drawing; if it's slower than ~48fps,
   // render one notch smaller (and rebuild the type at the new size). Only ever steps down, so it can't flicker.
-  const perf = { last: 0, sum: 0, n: 0 };
+  const perf = { last: 0, sum: 0, n: 0, slow: 0 };
   function adapt(now) {
     const dt = now - perf.last; perf.last = now;
+    // ~30 frames in a row under 15fps (well past the intro, not a tab switch): this device can't run the
+    // shader at all (e.g. software rendering), so swap to the static hero instead of freezing the page
+    perf.slow = textAt && now - textAt > 1500 && dt > 1000 / 15 && dt < 1000 ? perf.slow + 1 : 0;
+    if (perf.slow >= 30) { fail(); return; }
     if (!HERO_PERF.ADAPTIVE_DPR || dprCap <= HERO_PERF.MIN_DPR) return;
     if (!ready || !textAt || now - readyAt < 2500 || dt > 100) { perf.sum = perf.n = 0; return; }   // intro, tab switch, hitch
     perf.sum += dt; perf.n++;
@@ -641,7 +650,7 @@ const HERO_PERF = {
   }
 
   function frame(now) {
-    if (lost) return;
+    if (lost || dead) return;
     requestAnimationFrame(frame);
     if (SCROLL.covered) { perf.last = 0; return; }   // body fully over the hero: stop drawing
     adapt(now);

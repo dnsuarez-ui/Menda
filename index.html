@@ -62,8 +62,6 @@
 </script>
 <link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="preload" href="assets/fonts/archivo-italic-latin.woff2" as="font" type="font/woff2" crossorigin />
-<link rel="preload" href="assets/hero-bordado.webp" as="image" media="(min-width: 821px)" fetchpriority="high" />
-<link rel="preload" href="assets/hero-bordado-mobile.webp" as="image" media="(max-width: 820px)" fetchpriority="high" />
 <link rel="stylesheet" href="css/menda.css" />
 <!-- language: English unless the visitor picked Spanish with the switch (saved); set before paint so they never see English flash -->
 <script>
@@ -93,7 +91,7 @@
       <div class="hand" aria-hidden="true">
         <picture>
           <source media="(max-width: 820px)" srcset="assets/lettering/hero-by-humans-en-mobile.svg" width="326" height="259" />
-          <img src="assets/lettering/hero-by-humans-en-desktop.svg" width="1203" height="123" alt="" />
+          <img src="assets/lettering/hero-by-humans-en-desktop.svg" width="1203" height="123" alt="" fetchpriority="high" />
         </picture>
       </div>
       <img class="logo1" src="assets/menda-wordmark.svg" width="1360" height="195" alt="" aria-hidden="true" />
