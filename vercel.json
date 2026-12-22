@@ -1,0 +1,28 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {
+      "source": "/projects/suarez-eventos",
+      "destination": "/projects/suarez-eventos/",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/projects/suarez-eventos/",
+      "destination": "https://suarez-eventos.vercel.app/"
+    },
+    {
+      "source": "/projects/suarez-eventos/:path*",
+      "destination": "https://suarez-eventos.vercel.app/:path*"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/projects/suarez-eventos(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex" }
+      ]
+    }
+  ]
+}
