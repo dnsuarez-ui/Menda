@@ -123,7 +123,9 @@ No nos limitamos a lanzar prompts a una pantalla y cruzar los dedos. Nos implica
 
 **Manuscrito (SVG):** Speak with a human
 
-**Email que se genera al enviar:** asunto "Hello Menda — {nombre}"
+**Mensaje tras enviar:**
+- Éxito: Thanks! We'll be in touch in the next few hours.
+- Error: Something went wrong. Email us at hola@menda.agency
 
 ### ES
 
@@ -142,7 +144,9 @@ No nos limitamos a lanzar prompts a una pantalla y cruzar los dedos. Nos implica
 
 **Manuscrito (SVG):** Habla con un humano
 
-**Email que se genera al enviar:** asunto "Hola Menda — {nombre}"
+**Mensaje tras enviar:**
+- Éxito: Gracias! Nos pondremos en contacto contigo en las próximas horas.
+- Error: Algo ha fallado. Escríbenos a hola@menda.agency
 
 ---
 

@@ -65,7 +65,8 @@
       "form.email.ph": "Your email",
       "form.msg.ph": "Branding, a website, something else...",
       "form.send": "Send",
-      "form.subject": "Hello Menda",
+      "form.ok": "Thanks! We’ll be in touch in the next few hours.",
+      "form.err": "Something went wrong. Email us at {mail}",
       "foot.sign": "Designed by Menda",
     },
     es: {
@@ -100,7 +101,8 @@
       "form.email.ph": "Tu email",
       "form.msg.ph": "Branding, un sitio web, otra cosa...",
       "form.send": "Enviar",
-      "form.subject": "Hola Menda",
+      "form.ok": "Gracias! Nos pondremos en contacto contigo en las próximas horas.",
+      "form.err": "Algo ha fallado. Escríbenos a {mail}",
       "foot.sign": "Designed by Menda",
     },
   };

@@ -48,15 +48,51 @@ const SCROLL = { p: 0, pRaw: 0, p2: 0, covered: false };
   request();
 
 
-  // contact form: no backend yet, so it hands off to a prefilled email
+  // email address: assembled here so address-harvesting bots reading the raw HTML/JS don't find it
+  const MAIL = ["hola", "menda.agency"].join(String.fromCharCode(64));
+  document.querySelectorAll("[data-mail]").forEach(a => a.href = "mailto:" + MAIL);
+  document.querySelectorAll("[data-mail-text]").forEach(b => b.textContent = MAIL);
+
+  // contact form → /api/contact (Vercel function), result shown inline under the button
   const form = document.getElementById("contact-form");
-  form.addEventListener("submit", e => {
+  const status = document.getElementById("form-status");
+  const sendBtn = form.querySelector("button[type=submit]");
+  const opened = Date.now();                    // bots submit instantly; the server checks this
+  const ICON = {
+    ok: '<path d="M4.6 8.3l2.2 2.2 4.6-4.8" />',
+    err: '<path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8" />',
+  };
+  let shown = null;
+  const show = kind => {
+    shown = kind;
+    status.hidden = !kind;
+    if (!kind) return;
+    const text = mendaI18n.t(kind === "ok" ? "form.ok" : "form.err").replace("{mail}", `<a href="mailto:${MAIL}">${MAIL}</a>`);
+    status.className = `form__status is-${kind}`;
+    status.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" />${ICON[kind]}</svg><span>${text}</span>`;
+  };
+  document.addEventListener("menda:lang", () => show(shown));
+
+  form.addEventListener("submit", async e => {
     e.preventDefault();
     if (!form.reportValidity()) return;
-    const d = new FormData(form);
-    const body = `${d.get("message") || ""}\n\n— ${d.get("name")} (${d.get("email")})`;
-    const hello = window.mendaI18n ? mendaI18n.t("form.subject") : "Hello Menda";
-    location.href = `mailto:info@menda.design?subject=${encodeURIComponent(hello + " — " + d.get("name"))}&body=${encodeURIComponent(body)}`;
+    show(null);
+    sendBtn.disabled = true;
+    const data = Object.fromEntries(new FormData(form));
+    try {
+      const r = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...data, t: Date.now() - opened }),
+      });
+      if (!r.ok) throw new Error(r.status);
+      form.reset();
+      show("ok");
+    } catch (_) {
+      show("err");
+    } finally {
+      sendBtn.disabled = false;
+    }
   });
 
   // live clocks (placeholder copy)

@@ -334,6 +334,19 @@
     transition: background .3s;
   }
   .form button:hover { background: #3c4e41; }
+  .form button:disabled { opacity: .5; cursor: progress; }
+  .form__hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .form__status {
+    display: flex; align-items: flex-start; gap: 8px; margin-top: 12px;
+    font-size: 12px; line-height: 16px;
+  }
+  .form__status[hidden] { display: none; }
+  .form__status svg { flex: none; width: 16px; height: 16px; }
+  .form__status circle { fill: currentColor; }
+  .form__status path { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .form__status a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+  .form__status.is-ok { color: #6fd08f; }
+  .form__status.is-err { color: #ff7a6b; }
 
   /* footer */
   .foot {

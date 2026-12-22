@@ -11,17 +11,16 @@
 <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon/favicon-16x16.png" />
 <link rel="apple-touch-icon" sizes="180x180" href="assets/favicon/apple-touch-icon.png" />
 <link rel="manifest" href="assets/favicon/site.webmanifest" />
-<!-- TODO dominio: reemplazar "DOMINIO" en todo el <head> (OG, JSON-LD) y activar el canonical -->
-<!-- <link rel="canonical" href="https://DOMINIO/" /> -->
+<link rel="canonical" href="https://menda.agency/" />
 
 <!-- Link previews (WhatsApp, LinkedIn, Slack, X…) -->
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Menda" />
 <meta property="og:locale" content="en_US" />
-<meta property="og:url" content="https://DOMINIO/" />
+<meta property="og:url" content="https://menda.agency/" />
 <meta property="og:title" content="Menda, Independent Branding &amp; Digital Design Studio" />
 <meta property="og:description" content="Menda is an independent design studio creating distinctive brands, websites and digital experiences. Human creativity, thoughtful design and technology, with a little bit of grit." />
-<meta property="og:image" content="https://DOMINIO/assets/og-image.png" />
+<meta property="og:image" content="https://menda.agency/assets/og-image.png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta property="og:image:alt" content="The world is already full of generic things made by prompts. We'd rather craft something worth looking at. Menda — Thought &amp; Design by humans." />
@@ -34,13 +33,12 @@
   "@graph": [
     {
       "@type": "Organization",
-      "@id": "https://DOMINIO/#org",
+      "@id": "https://menda.agency/#org",
       "name": "Menda",
-      "url": "https://DOMINIO/",
-      "logo": "https://DOMINIO/assets/menda-wordmark.svg",
+      "url": "https://menda.agency/",
+      "logo": "https://menda.agency/assets/menda-wordmark.svg",
       "slogan": "Thought & Design by humans",
       "description": "Menda creates culturally relevant brands and digital experiences with brains, craft, and a little bit of grit.",
-      "email": "info@menda.design",
       "address": {
         "@type": "PostalAddress",
         "addressLocality": "Mar del Plata",
@@ -53,10 +51,10 @@
     },
     {
       "@type": "WebSite",
-      "@id": "https://DOMINIO/#website",
-      "url": "https://DOMINIO/",
+      "@id": "https://menda.agency/#website",
+      "url": "https://menda.agency/",
       "name": "Menda",
-      "publisher": { "@id": "https://DOMINIO/#org" },
+      "publisher": { "@id": "https://menda.agency/#org" },
       "inLanguage": ["en", "es"]
     }
   ]
@@ -164,12 +162,12 @@
       <div class="talk__left">
         <h2 class="h-sec" data-i18n="talk.title">Talk to Menda</h2>
         <div class="talk__info">
-          <a href="mailto:info@menda.design"><span data-i18n="talk.forms">Not a fan of forms?</span><b>info@menda.design</b></a>
+          <a href="#contact" data-mail><span data-i18n="talk.forms">Not a fan of forms?</span><b data-mail-text></b></a>
           <p><span data-i18n="talk.based">Based in Argentina</span><b><time data-tz="America/Argentina/Buenos_Aires">00:00 PM</time></b></p>
           <p><span data-i18n="talk.born">Born in Andalusia</span><b><time data-tz="Europe/Madrid">00:00 PM</time></b></p>
           <p><span data-i18n="talk.world">Working worldwide</span><b><time data-tz="">00:00 PM</time></b></p>
         </div>
-        <a class="talk__human" href="mailto:info@menda.design"><img class="hand-svg" data-lettering="speak-human" data-i18n-alt="talk.human" style="--w:274" src="assets/lettering/speak-human-en.svg" width="274" height="24" alt="Speak with a human" /></a>
+        <a class="talk__human" href="#contact" data-mail><img class="hand-svg" data-lettering="speak-human" data-i18n-alt="talk.human" style="--w:274" src="assets/lettering/speak-human-en.svg" width="274" height="24" alt="Speak with a human" /></a>
       </div>
 
       <form class="form" id="contact-form" novalidate>
@@ -179,7 +177,9 @@
         <input id="f-email" name="email" type="email" data-i18n-ph="form.email.ph" placeholder="Your email" autocomplete="email" required />
         <label for="f-msg" data-i18n="form.msg">What do you have in mind?</label>
         <textarea id="f-msg" name="message" data-i18n-ph="form.msg.ph" placeholder="Branding, a website, something else..."></textarea>
+        <div class="form__hp" aria-hidden="true"><label for="f-company">Company</label><input id="f-company" name="company" type="text" tabindex="-1" autocomplete="off" /></div>
         <button type="submit" data-i18n="form.send">Send</button>
+        <p class="form__status" id="form-status" role="status" aria-live="polite" hidden></p>
       </form>
     </section>
 
