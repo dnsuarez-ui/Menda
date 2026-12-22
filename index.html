@@ -64,12 +64,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400..700;1,400..700&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="css/menda.css" />
-<!-- language: saved choice, else the browser's; set before paint so Spanish visitors never see English flash -->
+<!-- language: English unless the visitor picked Spanish with the switch (saved); set before paint so they never see English flash -->
 <script>
 (function () {
   var r = document.documentElement, l;
   try { l = localStorage.getItem("menda-lang"); } catch (e) {}
-  if (l !== "es" && l !== "en") l = /^es\b/i.test((navigator.languages && navigator.languages[0]) || navigator.language || "") ? "es" : "en";
+  if (l !== "es") l = "en";
   r.lang = l;
   if (l !== "en") { r.className += " i18n-wait"; setTimeout(function () { r.classList.remove("i18n-wait"); }, 2000); }
 })();
