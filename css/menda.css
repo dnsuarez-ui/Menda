@@ -127,11 +127,23 @@
   /* WebGL paints all hero type itself; DOM copies stay for screen readers, layout and fallback */
   .gl-text .hand img, .gl-text .logo1, .gl-text .logo2, .gl-text .tag { opacity: 0; }
 
-  /* no-WebGL fallback: same choreography in plain CSS, driven by --p (0 → 1 scroll) */
-  .no-webgl .hand   { opacity: calc(1 - var(--p, 0) * 2); translate: 0 calc(var(--p, 0) * -30vh); }
-  .no-webgl .tag    { opacity: calc(var(--p, 0) * 2 - .6); translate: 0 calc((1 - var(--p, 0)) * 20vh); }
-  .no-webgl .logo1  { opacity: calc((1 - var(--p, 0)) * .12); }
-  .no-webgl .logo2  { opacity: calc(var(--p, 0) * 1.6 - .6); }
+  /* hero 1 → hero 2 in plain CSS, driven by --p (0 → 1 scroll). This is the base state, not an exception:
+     with no JS (--p unset = 0) the page shows hero 1 alone, never both heroes stacked. WebGL swaps it
+     for its own type (.gl-text), and must measure the DOM copies untranslated, hence the :not(). */
+  html:not(.gl-text) .hand   { opacity: calc(1 - var(--p, 0) * 2); translate: 0 calc(var(--p, 0) * -30vh); }
+  html:not(.gl-text) .tag    { opacity: calc(var(--p, 0) * 2 - .6); translate: 0 calc((1 - var(--p, 0)) * 20vh); }
+  html:not(.gl-text) .logo1  { opacity: calc((1 - var(--p, 0)) * .12); }
+  html:not(.gl-text) .logo2  { opacity: calc(var(--p, 0) * 1.6 - .6); }
+
+  /* frame zero, set in <head> before the first paint, until menda.js picks WebGL or CSS: the intro's
+     first frame (black, nav fading in, type not in yet). Either path then brings the type in from here. */
+  html.boot .hand, html.boot .logo1, html.boot .h2block { opacity: 0; }
+
+  /* CSS path entrance: the type and photo fade in from frame zero, on the WebGL intro's timing
+     (from-only keyframes ease into the live --p values, so it never fights the scroll) */
+  .no-webgl .hand, .no-webgl .logo1, .no-webgl .h2block { animation: hero-in 1.7s var(--ease) .1s backwards; }
+  .no-webgl .hero .fallback { animation: hero-in 1.2s var(--ease) backwards; }
+  @keyframes hero-in { from { opacity: 0; } }
 
   .fade { opacity: 0; animation: fade 1.2s var(--ease) .3s forwards; }
   @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
@@ -396,7 +408,7 @@
     .talk__human { align-self: flex-start; padding-top: 32px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .fade { animation-duration: .01s; animation-delay: 0s; }
+    .fade, .no-webgl .hand, .no-webgl .logo1, .no-webgl .h2block, .no-webgl .hero .fallback { animation-duration: .01s; animation-delay: 0s; }
   }
 
 /* language bootstrap: hide the page for a moment while Spanish is applied (see <head> and js/i18n.js) */

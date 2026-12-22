@@ -63,10 +63,15 @@
 <link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="preload" href="assets/fonts/archivo-italic-latin.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href="css/menda.css" />
-<!-- language: English unless the visitor picked Spanish with the switch (saved); set before paint so they never see English flash -->
+<!-- before the first paint:
+     hero: "boot" = the intro's frame zero, until js/menda.js picks WebGL or CSS (safety net: if that
+     script never runs, drop it after 4s and the plain CSS hero 1 shows)
+     language: English unless the visitor picked Spanish with the switch (saved), so they never see English flash -->
 <script>
 (function () {
   var r = document.documentElement, l;
+  r.className += " boot";
+  setTimeout(function () { r.classList.remove("boot"); }, 4000);
   try { l = localStorage.getItem("menda-lang"); } catch (e) {}
   if (l !== "es") l = "en";
   r.lang = l;

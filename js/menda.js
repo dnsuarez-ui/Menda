@@ -238,8 +238,10 @@ const HERO_PERF = {
   const gl = canvas.getContext("webgl", { antialias: false, premultipliedAlpha: false, failIfMajorPerformanceCaveat: true });
   const dbg = gl && gl.getExtension("WEBGL_debug_renderer_info");
   const software = dbg && /swiftshader|llvmpipe|softpipe|software|basic render/i.test(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL));
-  if (!gl || software) { root.classList.add("no-webgl"); return; }
-  root.classList.add("gl-text");
+  // leave frame zero (.boot, set in <head>) in the same task: no paint ever sees the type without a path
+  root.classList.add(!gl || software ? "no-webgl" : "gl-text");
+  root.classList.remove("boot");
+  if (!gl || software) return;
   let dead = false;
   const fail = () => { dead = true; root.classList.add("no-webgl"); root.classList.remove("gl-text"); canvas.style.display = "none"; };
 
