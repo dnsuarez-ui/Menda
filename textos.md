@@ -69,10 +69,10 @@ Formato: una sección por bloque de la página, con un `###` por idioma.
 ## 03. CLIENTS
 
 ### EN
-They trust us.
+They trust us
 
 ### ES
-Confían en nosotros.
+Confían en nosotros
 
 ---
 

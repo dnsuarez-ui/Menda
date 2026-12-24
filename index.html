@@ -126,34 +126,43 @@
       </nav>
     </header></div>
 
-    <section class="intro">
-      <h1 class="intro__lead" data-i18n="intro.lead">Menda creates culturally relevant brands and digital experiences with brains, craft, and a little bit of grit.</h1>
-      <img class="hand-svg intro__hand" data-lettering="obsessed-details" data-i18n-alt="intro.hand" style="--w:721" src="assets/lettering/obsessed-details-en.svg" width="721" height="31" alt="…and we’re a little obsessed with the details." />
+    <!-- Selected work: three rows running in constant loops (words ← / works → / words ←),
+         tilting as the section rises past the middle of the screen. -->
+    <section class="works" id="works">
+      <h2 class="sr-only" data-i18n="works.title">Selected work: branding, websites and experiences</h2>
+      <div class="works__tilt">
+        <div class="works__row works__row--words" data-speed="1" data-dir="-1" data-lean="1" data-phase="0" aria-hidden="true">
+          <div class="works__track" data-track><ul class="works__set" data-set><li data-i18n="svc.branding">Branding</li><li class="works__sep">/</li><li data-i18n="svc.websites">Websites</li><li class="works__sep">/</li><li data-i18n="svc.experiences">Experiences</li><li class="works__sep">/</li></ul></div>
+        </div>
+        <div class="works__row works__row--imgs" data-speed=".8" data-dir="1" data-lean="0" data-phase=".18">
+          <div class="works__track" data-track><ul class="works__set" data-set>
+            <li class="works__card"><picture><source type="image/avif" media="(max-width: 820px)" srcset="assets/works/work-01-700.avif" /><source type="image/avif" srcset="assets/works/work-01-1000.avif" /><img src="assets/works/work-01-1000.jpg" width="1000" height="562" data-i18n-alt="works.alt1" alt="Suárez Eventos website, weddings page, on a desktop screen" loading="lazy" decoding="async" /></picture></li>
+            <li class="works__card"><picture><source type="image/avif" media="(max-width: 820px)" srcset="assets/works/work-02-700.avif" /><source type="image/avif" srcset="assets/works/work-02-1000.avif" /><img src="assets/works/work-02-1000.jpg" width="1000" height="562" data-i18n-alt="works.alt2" alt="Autoservicio Acuario storefront sign" loading="lazy" decoding="async" /></picture></li>
+            <li class="works__card"><picture><source type="image/avif" media="(max-width: 820px)" srcset="assets/works/work-03-700.avif" /><source type="image/avif" srcset="assets/works/work-03-1000.avif" /><img src="assets/works/work-03-1000.jpg" width="1000" height="562" data-i18n-alt="works.alt3" alt="Music streaming app screens" loading="lazy" decoding="async" /></picture></li>
+            <li class="works__card"><picture><source type="image/avif" media="(max-width: 820px)" srcset="assets/works/work-04-700.avif" /><source type="image/avif" srcset="assets/works/work-04-1000.avif" /><img src="assets/works/work-04-1000.jpg" width="1000" height="562" data-i18n-alt="works.alt4" alt="Rock al Mar festival poster and social media pieces" loading="lazy" decoding="async" /></picture></li>
+            <li class="works__card"><picture><source type="image/avif" media="(max-width: 820px)" srcset="assets/works/work-05-700.avif" /><source type="image/avif" srcset="assets/works/work-05-1000.avif" /><img src="assets/works/work-05-1000.jpg" width="1000" height="562" data-i18n-alt="works.alt5" alt="Cannabis education website on a laptop" loading="lazy" decoding="async" /></picture></li>
+            <li class="works__card"><picture><source type="image/avif" media="(max-width: 820px)" srcset="assets/works/work-06-700.avif" /><source type="image/avif" srcset="assets/works/work-06-1000.avif" /><img src="assets/works/work-06-1000.jpg" width="1000" height="562" data-i18n-alt="works.alt6" alt="Rock al Mar festival stage branding" loading="lazy" decoding="async" /></picture></li>
+            <li class="works__card"><picture><source type="image/avif" media="(max-width: 820px)" srcset="assets/works/work-07-700.avif" /><source type="image/avif" srcset="assets/works/work-07-1000.avif" /><img src="assets/works/work-07-1000.jpg" width="1000" height="562" data-i18n-alt="works.alt7" alt="Ogham beer glass with its logo" loading="lazy" decoding="async" /></picture></li>
+            <li class="works__card"><picture><source type="image/avif" media="(max-width: 820px)" srcset="assets/works/work-08-700.avif" /><source type="image/avif" srcset="assets/works/work-08-1000.avif" /><img src="assets/works/work-08-1000.jpg" width="1000" height="562" data-i18n-alt="works.alt8" alt="Rock al Mar festival stage during a show" loading="lazy" decoding="async" /></picture></li>
+          </ul></div>
+        </div>
+        <div class="works__row works__row--words works__row--dim" data-speed="1.15" data-dir="-1" data-lean="-1" data-phase=".41" aria-hidden="true">
+          <div class="works__track" data-track><ul class="works__set" data-set><li data-i18n="svc.experiences">Experiences</li><li class="works__sep">/</li><li data-i18n="svc.websites">Websites</li><li class="works__sep">/</li><li data-i18n="svc.branding">Branding</li><li class="works__sep">/</li></ul></div>
+        </div>
+      </div>
     </section>
 
-    <ul class="svc" id="svc">
+    <!-- Previous services list with the hover reel: hidden while the work strip is tried out (code kept). -->
+    <ul class="svc" id="svc" hidden>
       <li class="svc__row" data-reel="branding"><h2 class="svc__name" data-i18n="svc.branding">Branding</h2></li>
       <li class="svc__row" data-reel="websites"><h2 class="svc__name" data-i18n="svc.websites">Websites</h2></li>
       <li class="svc__row" data-reel="experiences"><h2 class="svc__name" data-i18n="svc.experiences">Experiences</h2></li>
       <li class="reel" id="reel" aria-hidden="true"><video class="reel__bg" src="assets/tune-vid.mp4" muted loop playsinline preload="none" disablepictureinpicture></video><div class="reel__strip"></div></li>
     </ul>
 
-    <section class="brands">
-      <h2 class="h-sec" data-i18n="brands.title">They trust us.</h2>
-      <div class="brands__track">
-        <div class="brands__rail" id="brands-rail">
-        <ul class="brands__list">
-          <li><img src="assets/logos/logo-coca-cola.webp" width="384" height="384" alt="Coca-Cola" loading="lazy" decoding="async" /></li>
-          <li><img src="assets/logos/logo-redbull.webp" width="384" height="384" alt="Red Bull" loading="lazy" decoding="async" /></li>
-          <li><img src="assets/logos/logo-crobar.webp" width="384" height="384" alt="Crobar" loading="lazy" decoding="async" /></li>
-          <li><img src="assets/logos/logo-lolla.webp" width="384" height="384" alt="Lollapalooza" loading="lazy" decoding="async" /></li>
-          <li><img src="assets/logos/logo-ryp.webp" width="384" height="384" alt="Rock and Pop Radio" loading="lazy" decoding="async" /></li>
-          <li><img src="assets/logos/logo-metro.webp" width="384" height="384" alt="FM 95.1 Metro" loading="lazy" decoding="async" /></li>
-          <li><img src="assets/logos/logo-suarez.webp" width="384" height="384" alt="Suarez Eventos" loading="lazy" decoding="async" /></li>
-          <li><img src="assets/logos/logo-sb.webp" width="384" height="384" alt="DJ Sickboy" loading="lazy" decoding="async" /></li>
-        </ul>
-        </div>
-      </div>
+    <section class="intro">
+      <h1 class="intro__lead" data-i18n="intro.lead">Menda creates culturally relevant brands and digital experiences with brains, craft, and a little bit of grit.</h1>
+      <img class="hand-svg intro__hand" data-lettering="obsessed-details" data-i18n-alt="intro.hand" style="--w:721" src="assets/lettering/obsessed-details-en.svg" width="721" height="31" alt="…and we’re a little obsessed with the details." />
     </section>
 
     <section class="studio">
@@ -165,6 +174,24 @@
       <p class="studio__claim" data-i18n="studio.claim">Big brands or small businesses. Same appetite for great design.</p>
       <div class="studio__hand h-rule">
         <img class="hand-svg" data-lettering="no-pitch-deck" data-i18n-alt="studio.hand" style="--w:323" src="assets/lettering/no-pitch-deck-en.svg" width="323" height="40" alt="No pitch deck needed!" />
+      </div>
+    </section>
+
+    <section class="brands">
+      <h2 class="h-sec" data-i18n="brands.title">They trust us</h2>
+      <div class="brands__track" data-speed=".9" data-dir="-1">
+        <div class="brands__rail" id="brands-rail" data-track>
+        <ul class="brands__list" data-set>
+          <li><img src="assets/logos/logo-coca-cola.webp" width="384" height="384" alt="Coca-Cola" loading="lazy" decoding="async" /></li>
+          <li><img src="assets/logos/logo-redbull.webp" width="384" height="384" alt="Red Bull" loading="lazy" decoding="async" /></li>
+          <li><img src="assets/logos/logo-crobar.webp" width="384" height="384" alt="Crobar" loading="lazy" decoding="async" /></li>
+          <li><img src="assets/logos/logo-lolla.webp" width="384" height="384" alt="Lollapalooza" loading="lazy" decoding="async" /></li>
+          <li><img src="assets/logos/logo-ryp.webp" width="384" height="384" alt="Rock and Pop Radio" loading="lazy" decoding="async" /></li>
+          <li><img src="assets/logos/logo-metro.webp" width="384" height="384" alt="FM 95.1 Metro" loading="lazy" decoding="async" /></li>
+          <li><img src="assets/logos/logo-suarez.webp" width="384" height="384" alt="Suarez Eventos" loading="lazy" decoding="async" /></li>
+          <li><img src="assets/logos/logo-sb.webp" width="384" height="384" alt="DJ Sickboy" loading="lazy" decoding="async" /></li>
+        </ul>
+        </div>
       </div>
     </section>
 

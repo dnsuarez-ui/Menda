@@ -21,11 +21,17 @@
   }
 
   :root {
+    /* Wide screens: the layout is drawn for 1440 and stops growing there. --vw is 1vw up to 1440px and then
+       stays at 14.4px, so every fluid size freezes at its 1440 value; --rim is the empty band on each side
+       of the 1440 frame (0 up to 1440), which the content margins add so everything stays centred. */
+    --frame: 1440px;
+    --vw: min(1vw, 14.4px);
+    --rim: max(0px, (100vw - var(--frame)) / 2);
     --ink: #050806;
     --green: #15301F;
     --paper: #ffffff;
-    --pad: clamp(20px, 2.4vw, 36px);
-    --gut: clamp(16px, 2.2vw, 32px);
+    --pad: clamp(20px, calc(2.4 * var(--vw)), 36px);
+    --gut: clamp(16px, calc(2.2 * var(--vw)), 32px);
     --line: rgba(255,255,255,.12);
     --glass-bg: rgba(0,0,0,.55);          /* navbar + definition card */
     --glass-blur: blur(14px);
@@ -46,7 +52,7 @@
   .navlink {
     position: relative;
     font-style: italic; font-weight: 500;
-    font-size: clamp(13px, 1.05vw, 16px);
+    font-size: clamp(13px, calc(1.05 * var(--vw)), 16px);
     letter-spacing: -0.01em; text-transform: uppercase;
   }
   .navlink::after {
@@ -92,7 +98,7 @@
   .hero__ui { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
   .hero__ui a { pointer-events: auto; }
   .hero__nav {
-    position: absolute; top: var(--pad); left: var(--pad); right: var(--pad);
+    position: absolute; top: var(--pad); left: calc(var(--rim) + var(--pad)); right: calc(var(--rim) + var(--pad));
     display: flex; justify-content: space-between; align-items: center;
   }
 
@@ -112,7 +118,7 @@
   /* hero 2: statement + small MENDA */
   .h2block {
     position: absolute; left: 50%; top: 50%;
-    width: min(92vw, 1100px);
+    width: min(calc(92 * var(--vw)), 1100px);
     transform: translate(-50%, -50%) translateY(calc((var(--l2w) * 0.1434 + var(--l2gap)) / 2));
     display: flex; flex-direction: column; align-items: center;
   }
@@ -164,11 +170,12 @@
      BODY — slides up over the hero (scale .8 → 1, rotate 5° → 0)
      ========================================================= */
   .page {
-    --side: max(16px, 5.55vw);            /* content margins (80px @1440) */
+    --side: calc(var(--rim) + max(16px, calc(5.55 * var(--vw))));  /* content margins (80px @1440, then centred) */
     /* vertical spacing scale, measured at 1440 and scaled down fluidly */
-    --sp-120: clamp(64px, 8.33vw, 120px);
-    --sp-100: clamp(48px, 6.94vw, 100px);
-    --sp-80:  clamp(48px, 5.55vw, 80px);
+    --sp-120: clamp(64px, calc(8.33 * var(--vw)), 120px);  /* every section pads top and bottom with this: 240 / 128 between sections */
+    --sp-100: clamp(48px, calc(6.94 * var(--vw)), 100px);
+    --sp-80:  clamp(48px, calc(5.55 * var(--vw)), 80px);
+    --title-gap: clamp(24px, calc(2.78 * var(--vw)), 40px);  /* section title → its content: 40px @1440, 24px on phones */
     position: relative; z-index: 3;
     background: #000;
     transform-origin: 50% 50vh;
@@ -189,7 +196,7 @@
   .page__head {
     height: var(--nav-h, 80px);
     display: flex; justify-content: space-between; align-items: center;
-    padding: 0 clamp(16px, 2.15vw, 32px);
+    padding: 0 calc(var(--rim) + clamp(16px, calc(2.15 * var(--vw)), 32px));
   }
   .page__head::before {
     content: ""; position: absolute; inset: 0; z-index: -1;
@@ -224,19 +231,19 @@
   }
   .defn--below { top: calc(100% + 14px); left: 0; translate: 0 -6px; }
   .defn--above { bottom: calc(100% + 14px); left: 50%; margin-left: -145px; translate: 0 6px; }
-  .page__logo img { width: clamp(96px, 10vw, 144px); height: auto; }
-  .page__nav { display: flex; gap: clamp(20px, 3vw, 44px); }
+  .page__logo img { width: clamp(96px, calc(10 * var(--vw)), 144px); height: auto; }
+  .page__nav { display: flex; gap: clamp(20px, calc(3 * var(--vw)), 44px); }
 
   /* intro */
   .intro { padding: var(--sp-120) var(--side); text-align: center; }
   .intro__lead {
     max-width: 1180px; margin: 0 auto;
-    font-weight: 700; font-size: clamp(28px, 4.3vw, 72px);
+    font-weight: 700; font-size: clamp(28px, calc(4.3 * var(--vw)), 72px);
     line-height: 1.15; letter-spacing: -0.01em;
   }
   /* lettering keeps one letter size across languages: each SVG scales from its own export width (--w),
-     1:1 from 1440px up, then down with the viewport (0.0694vw ≈ 1px at 1440) */
-  .intro__hand { width: min(calc(var(--w) * 0.0694vw), calc(var(--w) * 1px)); height: auto; margin: clamp(20px, 2.6vw, 40px) auto 0; }
+     1:1 from 1440px up, then down with the viewport (calc(0.0694 * var(--vw)) ≈ 1px at 1440) */
+  .intro__hand { width: min(calc(var(--w) * calc(0.0694 * var(--vw))), calc(var(--w) * 1px)); height: auto; margin: clamp(20px, calc(2.6 * var(--vw)), 40px) auto 0; }
 
   /* handwritten lines shared by the body */
   .hand-svg { max-width: 100%; }          /* display/height come from the global img rule */
@@ -255,14 +262,14 @@
   .svc__row.is-on { color: #fff; }
   .svc__name {
     position: relative; z-index: 2;
-    font-weight: 700; font-size: clamp(64px, 10.8vw, 190px);
+    font-weight: 700; font-size: clamp(64px, calc(10.8 * var(--vw)), 190px);
     line-height: 1; letter-spacing: -0.045em;
   }
   /* Hover reel (desktop + mouse only): a 4:3 frame blooms under the cursor and follows it;
      moving between rows rolls the strip sideways inside the frame (horizontal, so it never reads as scroll) instead of swapping. */
   .reel {
     position: absolute; left: 0; top: 0; z-index: 3;
-    width: clamp(260px, 26vw, 440px); aspect-ratio: 4 / 3;
+    width: clamp(260px, calc(26 * var(--vw)), 440px); aspect-ratio: 4 / 3;
     overflow: hidden; pointer-events: none;
     opacity: 0; scale: .6;
     transition: opacity .35s var(--ease), scale .55s var(--ease);
@@ -282,7 +289,7 @@
   .reel__cap {
     max-width: 84%; padding: .3em .5em .28em;
     background: #000; color: #fff; text-align: center;
-    font-weight: 700; font-size: clamp(18px, 1.8vw, 26px); line-height: 1.12;
+    font-weight: 700; font-size: clamp(18px, calc(1.8 * var(--vw)), 26px); line-height: 1.12;
     letter-spacing: -0.005em; text-transform: uppercase;
   }
   @media not ((hover: hover) and (pointer: fine)) { .reel { display: none; } }
@@ -291,22 +298,52 @@
     .svc .svc__row:hover, .svc:hover .svc__row.is-on:hover { color: #fff; }
   }
 
+  /* Portfolio strip (trial). Three rows loop on their own (JS moves each .works__track); the whole block
+     tilts with the scroll. Rows are calc(130 * var(--vw)) wide and centred, so the tilted ends never show their corners. */
+  .works {
+    --card: clamp(260px, calc(34.7 * var(--vw)), 620px);   /* 500px @1440 */
+    --gap: clamp(12px, calc(1.67 * var(--vw)), 24px);      /* 24px @1440 */
+    padding: var(--sp-120) 0; overflow-x: clip;
+  }
+  .works__tilt { will-change: transform; }
+  /* wider than 1440: the strips stay inside the frame and fade out at its edges (the logos already fade) */
+  .works, .brands__track { max-width: var(--frame); margin-left: auto; margin-right: auto; }
+  @media (min-width: 1441px) {
+    .works { -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+                     mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+  }
+  .works__row { width: 130%; margin-left: -15%; }
+  .works__row + .works__row { margin-top: var(--gap); }
+  .works__track { display: flex; width: max-content; will-change: transform; }
+  .works__set { list-style: none; display: flex; align-items: center; flex: none; }
+  .works__row--words .works__set {
+    gap: .22em; padding-right: .22em;
+    font-weight: 700; font-size: clamp(64px, calc(10.8 * var(--vw)), 190px); line-height: 1; letter-spacing: -0.045em;
+    white-space: nowrap;
+  }
+  .works__row--dim { color: rgba(255,255,255,.28); }
+  .works__sep { font-weight: 400; }
+  .works__row--imgs .works__set { gap: var(--gap); padding-right: var(--gap); }
+  .works__card { flex: none; width: var(--card); aspect-ratio: 16 / 9; background: #111; overflow: hidden; }
+  .works__card img { width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .6s var(--ease); }
+  .works__card img.is-in { opacity: 1; }
+
   /* section headings */
-  .h-sec { font-weight: 700; font-size: clamp(28px, 3.7vw, 58px); line-height: 1.1; letter-spacing: -0.01em; }
-  .h-rule { display: flex; align-items: center; gap: clamp(16px, 1.9vw, 28px); }
+  .h-sec { font-weight: 700; font-size: clamp(28px, calc(3.7 * var(--vw)), 58px); line-height: 1.1; letter-spacing: -0.01em; }
+  .h-rule { display: flex; align-items: center; gap: clamp(16px, calc(1.9 * var(--vw)), 28px); }
   .h-rule::before, .h-rule::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 
   /* brands */
-  /* desktop: one full-bleed row (192px logos, 24px apart @1440) that slides sideways with the scroll;
-     JS repeats the list so the row never runs out. Mobile: a still 4×2 grid. */
+  /* one full-bleed row (192px logos, 24px apart @1440) looping like the work strip (same motion, see
+     loopStrip in js/menda.js); JS repeats the list so the row never runs out. */
   .brands {
-    --logo: clamp(120px, 13.33vw, 192px);
-    --logo-gap: clamp(16px, 1.67vw, 24px);
+    --logo: clamp(120px, calc(13.33 * var(--vw)), 192px);
+    --logo-gap: clamp(16px, calc(1.67 * var(--vw)), 24px);
     padding: var(--sp-120) 0; text-align: center;
   }
   .brands .h-sec { padding: 0 var(--side); }
   .brands__track {
-    margin-top: clamp(48px, 6.8vw, 100px);
+    margin-top: var(--title-gap);
     overflow: hidden;
     -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
             mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
@@ -316,52 +353,53 @@
   .brands__list img { width: var(--logo); height: var(--logo); }
 
   /* studio */
-  .studio { padding: 0 var(--side) var(--sp-120); }
+  .studio { padding: var(--sp-120) var(--side); }
   .studio__cols {
-    display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 3.5vw, 52px);
-    margin-top: clamp(32px, 3.4vw, 50px);
-    font-size: clamp(16px, 1.6vw, 23px); line-height: 1.72; color: rgba(255,255,255,.92);
+    display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, calc(3.5 * var(--vw)), 52px);
+    margin-top: var(--title-gap);
+    font-size: clamp(16px, calc(1.6 * var(--vw)), 23px); line-height: 1.72; color: rgba(255,255,255,.92);
   }
   .studio__cols b { font-weight: 700; color: #fff; }
   .studio__claim {
-    margin-top: clamp(36px, 3.6vw, 52px); text-align: center;
-    font-weight: 700; font-size: clamp(19px, 2.15vw, 32px); line-height: 1.25; letter-spacing: -0.01em;
+    margin-top: clamp(36px, calc(3.6 * var(--vw)), 52px); text-align: center;
+    font-weight: 700; font-size: clamp(19px, calc(2.15 * var(--vw)), 32px); line-height: 1.25; letter-spacing: -0.01em;
   }
-  .studio__hand { margin-top: clamp(28px, 2.9vw, 42px); }
-  .studio__hand img { width: clamp(calc(var(--w) * 0.68px), calc(var(--w) * 0.0694vw), calc(var(--w) * 1px)); flex: none; }
+  .studio__hand { margin-top: clamp(28px, calc(2.9 * var(--vw)), 42px); }
+  .studio__hand img { width: clamp(calc(var(--w) * 0.68px), calc(var(--w) * calc(0.0694 * var(--vw))), calc(var(--w) * 1px)); flex: none; }
 
   /* contact */
   .talk {
     background: rgba(255,255,255,.05);
+    margin: var(--sp-120) 0;
     padding: var(--sp-80) var(--side);
-    display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 1.9vw, 36px);
+    display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, calc(1.9 * var(--vw)), 36px);
   }
   .talk__left { display: flex; flex-direction: column; }
-  .talk .h-sec { font-size: clamp(34px, 4vw, 62px); }
+  .talk .h-sec { font-size: clamp(34px, calc(4 * var(--vw)), 62px); }
   .talk__info {
-    display: grid; grid-template-columns: 1fr 1fr; gap: clamp(20px, 2.6vw, 38px) var(--gut);
-    margin-top: clamp(28px, 2.8vw, 40px);
-    font-size: clamp(14px, 1.2vw, 17px); line-height: 1.45;
+    display: grid; grid-template-columns: 1fr 1fr; gap: clamp(20px, calc(2.6 * var(--vw)), 38px) var(--gut);
+    margin-top: var(--title-gap);
+    font-size: clamp(14px, calc(1.2 * var(--vw)), 17px); line-height: 1.45;
   }
   .talk__info b { display: block; font-weight: 700; }
   .talk__info a:hover b { text-decoration: underline; text-underline-offset: .2em; }
   .talk__human { margin-top: auto; align-self: flex-end; padding-top: 40px; }
-  .talk__human img { width: clamp(calc(var(--w) * 0.73px), calc(var(--w) * 0.0694vw), calc(var(--w) * 1px)); }
+  .talk__human img { width: clamp(calc(var(--w) * 0.73px), calc(var(--w) * calc(0.0694 * var(--vw))), calc(var(--w) * 1px)); }
 
-  .form { display: flex; flex-direction: column; font-size: clamp(14px, 1.2vw, 17px); }
+  .form { display: flex; flex-direction: column; font-size: clamp(14px, calc(1.2 * var(--vw)), 17px); }
   .form label { font-weight: 700; margin: 0 0 8px; }
-  .form label + input, .form label + textarea { margin-bottom: clamp(18px, 1.8vw, 26px); }
+  .form label + input, .form label + textarea { margin-bottom: clamp(18px, calc(1.8 * var(--vw)), 26px); }
   .form input, .form textarea {
     font: inherit; font-weight: 400; color: #fff;
     background: rgba(0,0,0,.18); border: 1px solid rgba(255,255,255,.2); border-radius: 0;
     padding: 10px 10px; outline: none; transition: border-color .3s;
   }
-  .form input { height: clamp(40px, 2.85vw, 44px); }
-  .form textarea { height: clamp(80px, 5.85vw, 90px); resize: vertical; }
+  .form input { height: clamp(40px, calc(2.85 * var(--vw)), 44px); }
+  .form textarea { height: clamp(80px, calc(5.85 * var(--vw)), 90px); resize: vertical; }
   .form ::placeholder { color: rgba(255,255,255,.4); }
   .form input:focus, .form textarea:focus { border-color: rgba(255,255,255,.6); }
   .form button {
-    margin-top: 4px; height: clamp(46px, 3.55vw, 52px);
+    margin-top: 4px; height: clamp(46px, calc(3.55 * var(--vw)), 52px);
     font: inherit; font-weight: 700; text-transform: uppercase; letter-spacing: .01em;
     color: #fff; background: #2f3d33; border: 0; cursor: pointer;
     transition: background .3s;
@@ -383,10 +421,10 @@
 
   /* footer */
   .foot {
-    padding: clamp(80px, 5.8vw, 84px) 0 clamp(36px, 3vw, 44px);
+    padding: var(--sp-120) 0 clamp(36px, calc(3 * var(--vw)), 44px);
   }
-  .foot__line { border-top: 1px solid rgba(255,255,255,.06); padding-top: clamp(32px, 2.6vw, 38px); text-align: center; }
-  .foot__sign { display: block; width: clamp(200px, 20vw, 290px); height: auto; margin: 0 auto; }
+  .foot__line { margin: 0 var(--rim); border-top: 1px solid rgba(255,255,255,.06); padding-top: clamp(32px, calc(2.6 * var(--vw)), 38px); text-align: center; }
+  .foot__sign { display: block; width: clamp(200px, calc(20 * var(--vw)), 290px); height: auto; margin: 0 auto; }
 
   @media (max-width: 820px) {
     .hero { cursor: auto; --hand-w: 88vw; --tag: 7.6vw; --l2w: 44vw; --l2gap: 10vw; }
@@ -396,11 +434,9 @@
     .tag span { display: inline; }
     .intro__hand { width: min(88vw, calc(var(--w) * 0.122vw)); }
     .svc__name { font-size: 15vw; }
-    .brands__track { padding: 0 var(--side); -webkit-mask-image: none; mask-image: none; }
-    .brands__rail { display: block; width: auto; transform: none !important; }
-    .brands__list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 0; }
-    .brands__list[aria-hidden] { display: none; }
-    .brands__list img { width: 100%; height: auto; }
+    .works { --card: 64vw; }
+    .works__row--words .works__set { font-size: 15vw; }
+    .brands { --logo: 26vw; --logo-gap: 4vw; }
     .studio__cols { grid-template-columns: 1fr; }
     .page { --nav-h: 64px; }
     .talk { grid-template-columns: 1fr; }

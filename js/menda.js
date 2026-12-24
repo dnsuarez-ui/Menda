@@ -701,58 +701,110 @@ const HERO_PERF = {
   requestAnimationFrame(frame);
 })();
 
-/* ---------- brands: the logo row slides sideways with the scroll (desktop only) ---------- */
-(() => {
-  const rail = document.getElementById("brands-rail");
-  if (!rail) return;
-  const track = rail.parentElement;
-  const list = rail.querySelector(".brands__list");
-  const desk = matchMedia("(min-width: 821px)");
+/* ---------- looping strips: the work rows and the logo row share one motion ---------- */
+// Each row runs on its own at a constant speed (px/s, so words, images and logos keep the same pace whatever
+// their width). Scrolling gives every row a short push that eases off. The block also leans as it rises:
+// flat until its anchor's centre reaches the middle of the screen, then tilting (left end down, right end up)
+// to TILT.max by the time that centre is at 20% from the top, eased in and out, with some inertia.
+// Pass tilt: null for a strip that loops and gets the push but never leans (the logo row).
+// Reduced motion: rows stand still and flat. Off screen: nothing runs.
+const STRIP = {
+  base: 70,          // px/s at 1440px wide, scaled with the viewport
+  push: 1 / 1400,    // extra speed per px/s of scroll…
+  pushMax: 2.2,      // …capped at 3.2× the base speed
+  tiltMax: 1.7,      // degrees
+  lean: .2,          // extra degrees for rows marked data-lean (+1 tilts less, -1 more), for a little depth
+  inertia: 2,        // how fast the tilt catches up with the scroll (higher = snappier)
+};
+function loopStrip(sec, { tilt, anchor = sec, rowSel }) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  const TURNS = 1.25;                          // full passes of the logo set while the row crosses the screen; down → left, up → right
-  const EASE = 0.12;                           // same follow factor as the hero's scroll (smooths wheel steps)
-  let setW = 0, speed = 0, visible = false, raf = 0, cur = null;
+  const rows = [...sec.querySelectorAll(rowSel)].map(el => ({
+    el, track: el.querySelector("[data-track]"), set: el.querySelector("[data-set]"),
+    speed: +el.dataset.speed || 1, dir: +el.dataset.dir || -1, lean: +el.dataset.lean || 0, phase: +el.dataset.phase || 0,
+    x: null, w: 0,
+  }));
 
-  const active = () => desk.matches && !reduced.matches;
-  // enough copies of the list to always cover the track plus one set to wrap into
-  const fill = () => {
-    rail.querySelectorAll(".brands__list[aria-hidden]").forEach(c => c.remove());
-    setW = list.offsetWidth;                   // one set, including its trailing gap
-    // the row is on screen for (viewport + its own height) px of scroll: spread TURNS sets over that
-    speed = setW * TURNS / (innerHeight + track.offsetHeight);
-    if (!active() || !setW) return;
-    const copies = Math.ceil(track.offsetWidth / setW) + 1;
+  // images fade in once decoded (copies included), so none pops in half-drawn
+  const reveal = img => { const on = () => img.classList.add("is-in"); img.complete && img.naturalWidth ? on() : img.addEventListener("load", on, { once: true }); };
+  // enough copies of each set to cover its row plus one set to wrap into
+  const fill = () => rows.forEach(r => {
+    r.track.querySelectorAll("[data-set][aria-hidden]").forEach(c => c.remove());
+    r.w = r.set.offsetWidth;
+    if (!r.w) return;
+    const copies = Math.ceil(r.el.offsetWidth / r.w) + 1;
     for (let i = 0; i < copies; i++) {
-      const c = list.cloneNode(true);
+      const c = r.set.cloneNode(true);
       c.setAttribute("aria-hidden", "true");
-      c.querySelectorAll("img").forEach(img => { img.alt = ""; img.loading = "eager"; });
-      rail.appendChild(c);
+      c.querySelectorAll("img").forEach(img => {
+        img.removeAttribute("data-i18n-alt"); img.alt = ""; img.classList.remove("is-in");
+        img.loading = r.set.querySelector("img").loading; reveal(img);
+      });
+      r.track.appendChild(c);
     }
+    if (r.x === null) r.x = -r.phase * r.w;  // rows start at different points
+  });
+  sec.querySelectorAll("[data-set]:not([aria-hidden]) img").forEach(reveal);
+  // native lazy-loading only looks ahead vertically, so pieces waiting off to the side would arrive late:
+  // once the section is near, load the whole set (the copies reuse the same files)
+  new IntersectionObserver((es, io) => {
+    if (!es[0].isIntersecting) return;
+    sec.querySelectorAll("img").forEach(img => { img.loading = "eager"; });
+    io.disconnect();
+  }, { rootMargin: "800px 0px" }).observe(sec);
+
+  let raf = 0, last = 0, lastY = scrollY, push = 0, lean = 0, visible = false;
+  const wrap = (x, w) => w ? ((x % w) + w) % w - w : 0;   // keep every track inside [-w, 0)
+  const leanTarget = () => {
+    if (!tilt) return 0;
+    const b = anchor.getBoundingClientRect(), vh = innerHeight;
+    const p = Math.min(Math.max((vh * .5 - (b.top + b.height / 2)) / (vh * .3), 0), 1);
+    return p * p * (3 - 2 * p);                     // smoothstep: eases out of flat and into the max
   };
   const draw = () => {
-    raf = 0;
-    if (!active() || !setW) { rail.style.transform = ""; cur = null; return; }
-    const target = -track.getBoundingClientRect().top * speed;
-    cur = cur === null ? target : cur + (target - cur) * EASE;
-    if (Math.abs(target - cur) < 0.1) cur = target;
-    const d = cur % setW;
-    rail.style.transform = `translate3d(${-(d < 0 ? d + setW : d)}px,0,0)`;
-    if (cur !== target) raf = requestAnimationFrame(draw);   // keep easing until it settles
+    rows.forEach(r => {
+      r.track.style.transform = `translate3d(${(r.x || 0).toFixed(2)}px,0,0)`;
+      if (r.el !== tilt) r.el.style.transform = lean && r.lean ? `rotate(${(r.lean * STRIP.lean * lean).toFixed(3)}deg)` : "";
+    });
+    if (tilt) tilt.style.transform = lean ? `rotate(${(-STRIP.tiltMax * lean).toFixed(3)}deg)` : "";
   };
-  const request = () => { if (visible && !raf) raf = requestAnimationFrame(draw); };
-
-  // off screen the row isn't updated, so its last position goes stale: drop it and snap on re-entry
-  // (otherwise the easing would spin through the whole gap the moment the row comes into view)
+  const frame = t => {
+    raf = 0;
+    const dt = last ? Math.min((t - last) / 1000, .05) : 0; last = t;
+    if (dt) {
+      const vy = Math.abs(scrollY - lastY) / dt;
+      const k = 1 - Math.exp(-dt * (vy * STRIP.push > push ? 10 : 2.5));  // push builds fast, fades slowly
+      push += (Math.min(vy * STRIP.push, STRIP.pushMax) - push) * k;
+      const lt = leanTarget();
+      lean += (lt - lean) * (1 - Math.exp(-dt * STRIP.inertia));
+      if (Math.abs(lt - lean) < .0005) lean = lt;                        // settle exactly (flat means 0°)
+      const px = STRIP.base * Math.min(Math.max(innerWidth / 1440, .45), 1) * (1 + push) * dt;  // pace frozen past 1440, like the layout
+      rows.forEach(r => { r.x = wrap(r.x + r.dir * r.speed * px, r.w); });
+    }
+    lastY = scrollY;
+    draw();
+    if (visible && !reduced.matches) raf = requestAnimationFrame(frame);
+  };
+  const start = () => { if (!raf && visible && !reduced.matches) { last = 0; lastY = scrollY; raf = requestAnimationFrame(frame); } };
+  const still = () => { cancelAnimationFrame(raf); raf = 0; push = 0; lean = 0; draw(); };
   new IntersectionObserver(es => {
     visible = es[0].isIntersecting;
-    if (!visible) { cancelAnimationFrame(raf); raf = 0; cur = null; }
-    request();
-  }).observe(track);
-  addEventListener("scroll", request, { passive: true });
-  const reset = () => { fill(); draw(); };
-  addEventListener("resize", reset);
-  desk.addEventListener("change", reset);
-  reduced.addEventListener("change", reset);
-  // logo size comes from CSS, so the row can be measured before the images load
-  reset();
+    if (!visible) { cancelAnimationFrame(raf); raf = 0; } else start();
+  }, { rootMargin: "100px 0px" }).observe(sec);
+  reduced.addEventListener("change", () => reduced.matches ? still() : start());
+  const refit = () => { fill(); rows.forEach(r => { r.x = wrap(r.x, r.w); }); draw(); };
+  addEventListener("resize", refit);
+  document.addEventListener("menda:lang", refit);   // translated words change a row's width
+  // widths come from the font and from CSS sizes: measure once the font is ready
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { fill(); lean = reduced.matches ? 0 : leanTarget(); draw(); start(); });
+}
+
+// work strip: words ← / works → / words ←, speeds 1 : .8 : 1.15 so they never line up again
+(() => {
+  const sec = document.getElementById("works");
+  if (sec) loopStrip(sec, { tilt: sec.querySelector(".works__tilt"), rowSel: ".works__row" });
+})();
+// logo row: same loop and push as the work strip, but it stays level
+(() => {
+  const track = document.querySelector(".brands__track");
+  if (track) loopStrip(track.closest(".brands"), { tilt: null, rowSel: ".brands__track" });
 })();
