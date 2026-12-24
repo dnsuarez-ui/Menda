@@ -190,7 +190,7 @@
   /* green glow pinned to the bottom of the viewport while the body scrolls under it */
   .page__glow {
     position: sticky; top: 0; z-index: 0;
-    height: 100svh; margin-bottom: -100svh;
+    height: 100lvh; margin-bottom: -100lvh;   /* large viewport: still reaches the bottom once the mobile toolbar hides */
     background: linear-gradient(0deg, rgba(21,48,31,.85) 0%, rgba(21,48,31,.35) 22%, rgba(21,48,31,0) 48%);
     pointer-events: none;
   }
