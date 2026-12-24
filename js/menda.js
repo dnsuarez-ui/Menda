@@ -106,6 +106,10 @@ const SCROLL = { p: 0, pRaw: 0, p2: 0, covered: false };
   document.addEventListener("menda:lang", clocks);
 })();
 
+// Reduced motion (an OS setting: Windows "animation effects" off, macOS "reduce motion") slows things down
+// instead of stopping them: constant loops run at this fraction of their speed, scroll-driven extras are off.
+const CALM_MOTION = .35;
+
 /* ---------- hover reel on the services (desktop + mouse only) ---------- */
 // Per service: a list of shots. An image path (e.g. "assets/reel/branding-01.webp", 4:3) shows that
 // image; any other text is a placeholder caption over the TV-static loop ("\n" breaks the line).
@@ -621,7 +625,9 @@ const HERO_PERF = {
     a.addEventListener("mouseleave", () => cursorEl.classList.remove("link"));
   });
 
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Reduced motion (e.g. Windows with animations off) gets a calm hero, not a frozen one: the warp drifts at
+  // CALM_MOTION of its speed. The type still comes in on its normal timing (a fade out of the warp).
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches ? CALM_MOTION : 1;
   const t0 = performance.now();
   const clamp01 = x => Math.min(1, Math.max(0, x));
   const outCubic = x => 1 - Math.pow(1 - x, 3);
@@ -676,7 +682,7 @@ const HERO_PERF = {
 
     // the type comes in as soon as it's ready, out of the warp (~1.7s); the photo emerges whenever it lands
     const go = !!textAt;
-    const handIn = !go ? 0 : reduce ? 1 : outCubic(clamp01((now - textAt - 100) / 1700));
+    const handIn = !go ? 0 : outCubic(clamp01((now - textAt - 100) / 1700));
 
     // MENDA travels bottom → under the statement, and goes from faint to solid
     const P = SCROLL.p;
@@ -691,7 +697,7 @@ const HERO_PERF = {
     gl.uniform1f(U.uP, P);
     gl.uniform2f(U.uRes, canvas.width, canvas.height);
     gl.uniform2f(U.uImg, imgSize[0], imgSize[1]);
-    gl.uniform1f(U.uTime, reduce ? 0 : t);
+    gl.uniform1f(U.uTime, t * calm);
     gl.uniform2f(U.uMouse, cur.x, cur.y);
     gl.uniform1f(U.uLight, light * easeIntro);
     gl.uniform1f(U.uIntro, easeIntro);
@@ -707,7 +713,8 @@ const HERO_PERF = {
 // flat until its anchor's centre reaches the middle of the screen, then tilting (left end down, right end up)
 // to TILT.max by the time that centre is at 20% from the top, eased in and out, with some inertia.
 // Pass tilt: null for a strip that loops and gets the push but never leans (the logo row).
-// Reduced motion: rows stand still and flat. Off screen: nothing runs.
+// Reduced motion: rows keep looping at CALM_MOTION of their speed, but with no push and no lean (the motions
+// tied to the scroll are the ones that bother people who ask for less movement). Off screen: nothing runs.
 const STRIP = {
   base: 70,          // px/s at 1440px wide, scaled with the viewport
   push: 1 / 1400,    // extra speed per px/s of scroll…
@@ -718,6 +725,7 @@ const STRIP = {
 };
 function loopStrip(sec, { tilt, anchor = sec, rowSel }) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const calm = () => reduced.matches;
   const rows = [...sec.querySelectorAll(rowSel)].map(el => ({
     el, track: el.querySelector("[data-track]"), set: el.querySelector("[data-set]"),
     speed: +el.dataset.speed || 1, dir: +el.dataset.dir || -1, lean: +el.dataset.lean || 0, phase: +el.dataset.phase || 0,
@@ -755,7 +763,7 @@ function loopStrip(sec, { tilt, anchor = sec, rowSel }) {
   let raf = 0, last = 0, lastY = scrollY, push = 0, lean = 0, visible = false;
   const wrap = (x, w) => w ? ((x % w) + w) % w - w : 0;   // keep every track inside [-w, 0)
   const leanTarget = () => {
-    if (!tilt) return 0;
+    if (!tilt || calm()) return 0;
     const b = anchor.getBoundingClientRect(), vh = innerHeight;
     const p = Math.min(Math.max((vh * .5 - (b.top + b.height / 2)) / (vh * .3), 0), 1);
     return p * p * (3 - 2 * p);                     // smoothstep: eases out of flat and into the max
@@ -773,29 +781,27 @@ function loopStrip(sec, { tilt, anchor = sec, rowSel }) {
     if (dt) {
       const vy = Math.abs(scrollY - lastY) / dt;
       const k = 1 - Math.exp(-dt * (vy * STRIP.push > push ? 10 : 2.5));  // push builds fast, fades slowly
-      push += (Math.min(vy * STRIP.push, STRIP.pushMax) - push) * k;
+      push += ((calm() ? 0 : Math.min(vy * STRIP.push, STRIP.pushMax)) - push) * k;
       const lt = leanTarget();
       lean += (lt - lean) * (1 - Math.exp(-dt * STRIP.inertia));
       if (Math.abs(lt - lean) < .0005) lean = lt;                        // settle exactly (flat means 0°)
-      const px = STRIP.base * Math.min(Math.max(innerWidth / 1440, .45), 1) * (1 + push) * dt;  // pace frozen past 1440, like the layout
+      const px = STRIP.base * Math.min(Math.max(innerWidth / 1440, .45), 2) * (1 + push) * (calm() ? CALM_MOTION : 1) * dt;  // px/s × the site scale (--s), frozen past 2880
       rows.forEach(r => { r.x = wrap(r.x + r.dir * r.speed * px, r.w); });
     }
     lastY = scrollY;
     draw();
-    if (visible && !reduced.matches) raf = requestAnimationFrame(frame);
+    if (visible) raf = requestAnimationFrame(frame);
   };
-  const start = () => { if (!raf && visible && !reduced.matches) { last = 0; lastY = scrollY; raf = requestAnimationFrame(frame); } };
-  const still = () => { cancelAnimationFrame(raf); raf = 0; push = 0; lean = 0; draw(); };
+  const start = () => { if (!raf && visible) { last = 0; lastY = scrollY; raf = requestAnimationFrame(frame); } };
   new IntersectionObserver(es => {
     visible = es[0].isIntersecting;
     if (!visible) { cancelAnimationFrame(raf); raf = 0; } else start();
   }, { rootMargin: "100px 0px" }).observe(sec);
-  reduced.addEventListener("change", () => reduced.matches ? still() : start());
   const refit = () => { fill(); rows.forEach(r => { r.x = wrap(r.x, r.w); }); draw(); };
   addEventListener("resize", refit);
   document.addEventListener("menda:lang", refit);   // translated words change a row's width
   // widths come from the font and from CSS sizes: measure once the font is ready
-  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { fill(); lean = reduced.matches ? 0 : leanTarget(); draw(); start(); });
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { fill(); lean = leanTarget(); draw(); start(); });
 }
 
 // work strip: words ← / works → / words ←, speeds 1 : .8 : 1.15 so they never line up again
