@@ -277,6 +277,7 @@
   .works__card { flex: none; width: var(--card); aspect-ratio: 16 / 9; background: #111; overflow: hidden; }
   .works__card img { width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .6s var(--ease); }
   .works__card img.is-in { opacity: 1; }
+  .works__link { display: block; height: 100%; }  /* some cards link out: plain, no hover state */
 
   /* section headings */
   .h-sec { font-weight: 700; font-size: max(28px, calc(3.7 * var(--vw))); line-height: 1.1; letter-spacing: -0.01em; }

@@ -620,6 +620,7 @@ function loopStrip(sec, { tilt, anchor = sec, rowSel }) {
     for (let i = 0; i < copies; i++) {
       const c = r.set.cloneNode(true);
       c.setAttribute("aria-hidden", "true");
+      c.querySelectorAll("a").forEach(l => { l.tabIndex = -1; });   // copies stay out of the tab order
       c.querySelectorAll("img").forEach(img => {
         img.removeAttribute("data-i18n-alt"); img.alt = ""; img.classList.remove("is-in");
         img.loading = r.set.querySelector("img").loading; reveal(img);
