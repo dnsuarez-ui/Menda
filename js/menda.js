@@ -1,9 +1,8 @@
-/* ---------- page: scroll choreography, services state, clocks (runs with or without WebGL) ---------- */
+/* ---------- page: scroll choreography, clocks (runs with or without WebGL) ---------- */
 const SCROLL = { p: 0, pRaw: 0, p2: 0, covered: false };
 (() => {
   const hero = document.getElementById("hero");
   const page = document.getElementById("page");
-  const rows = [...document.querySelectorAll(".svc__row")];
   let lastHero = "", lastPage = "", lastP = "", raf = 0;
 
   // runs on scroll/resize and keeps going only while something is still settling (no idle loop)
@@ -12,12 +11,6 @@ const SCROLL = { p: 0, pRaw: 0, p2: 0, covered: false };
     // read all layout first, then write: one layout per frame
     const vh = innerHeight;
     const top = page.getBoundingClientRect().top;
-    let best = null, bd = Infinity;             // service row nearest the middle of the screen is "on"
-    for (const r of rows) {
-      const rr = r.getBoundingClientRect();
-      const d = Math.abs(rr.top + rr.height / 2 - vh / 2);
-      if (d < bd) { bd = d; best = r; }
-    }
 
     // hero 1 → hero 2 over the first ~0.9 screens of scroll
     SCROLL.pRaw = Math.min(1, Math.max(0, scrollY / (vh * 0.9)));
@@ -36,7 +29,6 @@ const SCROLL = { p: 0, pRaw: 0, p2: 0, covered: false };
     if (b !== lastPage) page.style.transform = lastPage = b;
     page.classList.toggle("is-covered", top <= 0);
     page.classList.toggle("is-scrolled", top < -8);
-    rows.forEach(r => r.classList.toggle("is-on", r === best));
 
     // the body's own transform moves what we measure, so keep going until it settles too
     if (SCROLL.p !== SCROLL.pRaw || moved) request();
@@ -44,7 +36,7 @@ const SCROLL = { p: 0, pRaw: 0, p2: 0, covered: false };
   const request = () => { if (!raf) raf = requestAnimationFrame(tick); };
   addEventListener("scroll", request, { passive: true });
   addEventListener("resize", request);
-  addEventListener("load", request);            // fonts/images can shift the rows
+  addEventListener("load", request);            // fonts/images can shift the page
   request();
 
 
@@ -109,121 +101,6 @@ const SCROLL = { p: 0, pRaw: 0, p2: 0, covered: false };
 // Reduced motion (an OS setting: Windows "animation effects" off, macOS "reduce motion") slows things down
 // instead of stopping them: constant loops run at this fraction of their speed, scroll-driven extras are off.
 const CALM_MOTION = .35;
-
-/* ---------- hover reel on the services (desktop + mouse only) ---------- */
-// Per service: a list of shots. An image path (e.g. "assets/reel/branding-01.webp", 4:3) shows that
-// image; any other text is a placeholder caption over the TV-static loop ("\n" breaks the line).
-// With more than one shot, the frame rolls through them on its own while the cursor stays on the row.
-const REEL = {
-  branding:    ["We're still\ntuning in", "Don't change\nthe channel", "Stay tuned,\nMore soon"],
-  websites:    ["Don't change\nthe channel", "Stay tuned,\nMore soon", "We're still\ntuning in"],
-  experiences: ["Stay tuned,\nMore soon", "We're still\ntuning in", "Don't change\nthe channel"],
-};
-(() => {
-  const svc = document.getElementById("svc");
-  const thumb = document.getElementById("reel");
-  if (!svc || !thumb || !matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-  const strip = thumb.querySelector(".reel__strip");
-  const rows = [...svc.querySelectorAll(".svc__row")];
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const CYCLE = 1600;                          // ms per shot while resting on a row (time to read a caption)
-
-  // build the strip; remember where each row's shots start
-  const start = [], count = [];
-  rows.forEach((row, i) => {
-    const shots = REEL[row.dataset.reel] || [""];
-    start[i] = strip.children.length; count[i] = shots.length;
-    shots.forEach((v, j) => {
-      const shot = document.createElement("div");
-      shot.className = "reel__shot";
-      if (/\.(webp|avif|jpe?g|png|gif)$/i.test(v)) {
-        const img = new Image(); img.src = v; img.alt = ""; img.decoding = "async";
-        shot.appendChild(img);
-      } else if (v) {
-        const cap = document.createElement("span");
-        cap.className = "reel__cap";
-        v.split("\n").forEach((line, k) => { if (k) cap.appendChild(document.createElement("br")); cap.append(line); });
-        shot.appendChild(cap);
-      }
-      strip.appendChild(shot);
-    });
-  });
-
-  const s = { x: 0, y: 0, tx: 0, ty: 0, rot: 0, raf: 0, placed: false, open: false,
-              row: -1, sub: 0, timer: 0, cx: 0, cy: 0 };
-
-  // the static loop: fetched when the services get near, played only while the frame is open
-  const vid = thumb.querySelector(".reel__bg");
-  let pauseT = 0, zapT = 0;
-  new IntersectionObserver((es, io) => {
-    if (es.some(e => e.isIntersecting)) { vid.preload = "auto"; vid.load(); io.disconnect(); }
-  }, { rootMargin: "600px 0px" }).observe(svc);
-  const zap = () => {                          // a short burst of interference on every change of channel
-    if (reduced) return;
-    thumb.classList.add("is-zap"); clearTimeout(zapT);
-    zapT = setTimeout(() => thumb.classList.remove("is-zap"), 110);
-  };
-
-  const roll = () => { zap(); strip.style.translate = `${-100 * (start[s.row] + s.sub)}% 0`; };
-  const setRow = i => {
-    if (i === s.row && s.open) return;
-    s.row = i; s.sub = 0; roll();
-    clearInterval(s.timer);
-    if (count[i] > 1 && !reduced) s.timer = setInterval(() => { s.sub = (s.sub + 1) % count[i]; roll(); }, CYCLE);
-  };
-  const open = i => {
-    setRow(i);
-    if (s.open) return;
-    s.open = true; thumb.setAttribute("data-open", "");
-    clearTimeout(pauseT);
-    if (!reduced) vid.play().catch(() => {});
-  };
-  const close = () => {
-    if (!s.open) return;
-    s.open = false; s.placed = false; clearInterval(s.timer);
-    thumb.removeAttribute("data-open");
-    clearTimeout(pauseT); pauseT = setTimeout(() => vid.pause(), 400);   // after the fade-out
-  };
-
-  // the frame chases the pointer with an eased lerp (and tilts a little with speed), then sleeps
-  const write = () => { thumb.style.translate = `${s.x}px ${s.y}px`; thumb.style.rotate = `${s.rot}deg`; };
-  const tick = () => {
-    s.raf = 0;
-    const k = reduced ? 1 : 0.16;
-    const dx = s.tx - s.x;
-    s.x += dx * k; s.y += (s.ty - s.y) * k;
-    s.rot += (Math.max(-6, Math.min(6, dx * 0.04)) - s.rot) * 0.18;
-    write();
-    if (Math.abs(dx) + Math.abs(s.ty - s.y) + Math.abs(s.rot) > 0.3) s.raf = requestAnimationFrame(tick);
-  };
-  const aim = (cx, cy) => {
-    const r = svc.getBoundingClientRect();
-    const k = r.width / svc.offsetWidth || 1;   // the body may still be scaled while it slides in
-    const w = thumb.offsetWidth, h = thumb.offsetHeight;
-    s.tx = Math.max(0, Math.min(svc.offsetWidth - w, (cx - r.left) / k - w / 2));
-    s.ty = (cy - r.top) / k - h / 2;
-    if (!s.placed) { s.x = s.tx; s.y = s.ty; s.rot = 0; s.placed = true; write(); }
-    if (!s.raf) s.raf = requestAnimationFrame(tick);
-  };
-  const rowAt = cy => rows.findIndex(row => { const r = row.getBoundingClientRect(); return cy >= r.top && cy < r.bottom; });
-
-  svc.addEventListener("pointermove", e => {
-    if (e.pointerType !== "mouse") return;
-    s.cx = e.clientX; s.cy = e.clientY;
-    const i = rowAt(e.clientY);
-    if (i < 0) return close();
-    open(i); aim(e.clientX, e.clientY);
-  });
-  svc.addEventListener("pointerleave", close);
-  // scrolling moves the rows under a still cursor: keep the frame and the active row in step
-  addEventListener("scroll", () => {
-    if (!s.open) return;
-    const r = svc.getBoundingClientRect();
-    const i = rowAt(s.cy);
-    if (i < 0 || s.cx < r.left || s.cx > r.right) return close();
-    open(i); aim(s.cx, s.cy);
-  }, { passive: true });
-})();
 
 /* ---------- hero WebGL ---------- */
 // Performance knobs. To go back to the original look/cost: FBM_OCTAVES = 5, ADAPTIVE_DPR = false.

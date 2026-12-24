@@ -34,7 +34,6 @@
     --vw: min(1vw, calc(14.4 * var(--s)));
     --rim: max(0px, (100vw - var(--frame)) / 2);
     --ink: #050806;
-    --green: #15301F;
     --paper: #ffffff;
     --pad: max(20px, calc(2.4 * var(--vw)));
     --gut: max(16px, calc(2.2 * var(--vw)));
@@ -180,7 +179,6 @@
     --side: calc(var(--rim) + max(16px, calc(5.55 * var(--vw))));  /* content margins (80px @1440, then centred) */
     /* vertical spacing scale, measured at 1440 and scaled down fluidly */
     --sp-120: max(64px, calc(8.33 * var(--vw)));  /* every section pads top and bottom with this: 240 / 128 between sections */
-    --sp-100: max(48px, calc(6.94 * var(--vw)));
     --sp-80:  max(48px, calc(5.55 * var(--vw)));
     --title-gap: max(24px, calc(2.78 * var(--vw)));  /* section title → its content: 40px @1440, 24px on phones */
     position: relative; z-index: 3;
@@ -256,57 +254,7 @@
   /* handwritten lines shared by the body */
   .hand-svg { max-width: 100%; }          /* display/height come from the global img rule */
 
-  /* services */
-  .svc { position: relative; list-style: none; margin: 0 var(--side); border-top: 1px solid var(--line); }
-  .svc__row {
-    position: relative;
-    border-bottom: 1px solid var(--line);
-    padding: var(--sp-100) 0;
-    display: flex; align-items: center; justify-content: center;
-    color: rgba(255,255,255,.28);
-    transition: color .6s var(--ease);
-    overflow: hidden;
-  }
-  .svc__row.is-on { color: #fff; }
-  .svc__name {
-    position: relative; z-index: 2;
-    font-weight: 700; font-size: max(64px, calc(10.8 * var(--vw)));
-    line-height: 1; letter-spacing: -0.045em;
-  }
-  /* Hover reel (desktop + mouse only): a 4:3 frame blooms under the cursor and follows it;
-     moving between rows rolls the strip sideways inside the frame (horizontal, so it never reads as scroll) instead of swapping. */
-  .reel {
-    position: absolute; left: 0; top: 0; z-index: 3;
-    width: max(260px, calc(26 * var(--vw))); aspect-ratio: 4 / 3;
-    overflow: hidden; pointer-events: none;
-    opacity: 0; scale: .6;
-    transition: opacity .35s var(--ease), scale .55s var(--ease);
-    will-change: translate, scale, rotate;
-  }
-  .reel[data-open] { opacity: 1; scale: 1; }
-  .reel__strip { position: relative; width: 100%; height: 100%; display: flex; transition: translate .8s var(--ease); }
-  .reel { background: #111; }
-  /* placeholder: one TV-static loop stays put behind the strip; only the captions roll over it */
-  .reel__bg {
-    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
-    transition: filter .25s var(--ease);
-  }
-  .reel.is-zap .reel__bg { filter: brightness(1.7) contrast(1.5) saturate(0); transition: none; }
-  .reel__shot { flex: none; width: 100%; height: 100%; position: relative; display: grid; place-items: center; }
-  .reel__shot img, .reel__shot video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .reel__cap {
-    max-width: 84%; padding: .3em .5em .28em;
-    background: #000; color: #fff; text-align: center;
-    font-weight: 700; font-size: max(18px, calc(1.8 * var(--vw))); line-height: 1.12;
-    letter-spacing: -0.005em; text-transform: uppercase;
-  }
-  @media not ((hover: hover) and (pointer: fine)) { .reel { display: none; } }
-  @media (hover: hover) {
-    .svc:hover .svc__row.is-on { color: rgba(255,255,255,.28); }
-    .svc .svc__row:hover, .svc:hover .svc__row.is-on:hover { color: #fff; }
-  }
-
-  /* Portfolio strip (trial). Three rows loop on their own (JS moves each .works__track); the whole block
+  /* Portfolio strip. Three rows loop on their own (JS moves each .works__track); the whole block
      tilts with the scroll. Rows are calc(130 * var(--vw)) wide and centred, so the tilted ends never show their corners. */
   .works {
     --card: max(260px, calc(34.7 * var(--vw)));   /* 500px @1440 */
@@ -435,7 +383,6 @@
     .cursor { display: none; }
     .tag span { display: inline; }
     .intro__hand { width: min(88vw, calc(var(--w) * 0.122vw)); }
-    .svc__name { font-size: 15vw; }
     .works { --card: 64vw; }
     .works__row--words .works__set { font-size: 15vw; }
     .brands { --logo: 26vw; --logo-gap: 4vw; }

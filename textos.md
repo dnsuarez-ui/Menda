@@ -42,27 +42,18 @@ Formato: una sección por bloque de la página, con un `###` por idioma.
 
 ---
 
-## 02. SERVICES
+## 02. SERVICES (las palabras de la tira de trabajos)
 
 ### EN
 - Branding
 - Websites
 - Experiences
 
-**Mensajes del reel (aparecen al pasar el mouse):**
-- We're still tuning in
-- Don't change the channel
-- Stay tuned, More soon
-
 ### ES
 - Branding
 - Diseño web
 - Experiencias
 
-**Mensajes del reel (aparecen al pasar el mouse):** se mantienen en inglés por ahora.
-- We're still tuning in
-- Don't change the channel
-- Stay tuned, More soon
 
 ---
 
