@@ -756,26 +756,3 @@ const HERO_PERF = {
   // logo size comes from CSS, so the row can be measured before the images load
   reset();
 })();
-
-/* ---------- one-second loop after the studio ---------- */
-// Fetched when it gets near (phones get the 720p file), played only while on screen.
-// Reduced motion, or a browser that refuses autoplay (iOS Low Power Mode), keeps the first frame still:
-// the #t fragment makes Safari paint that frame without a separate poster image.
-(() => {
-  const vid = document.getElementById("loop");
-  if (!vid) return;
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  let loaded = false, onScreen = false;
-  const sync = () => {
-    if (onScreen && loaded && !reduced.matches) vid.play().catch(() => {});
-    else vid.pause();
-  };
-  new IntersectionObserver((es, io) => {
-    if (!es.some(e => e.isIntersecting)) return;
-    const src = matchMedia("(max-width: 820px)").matches ? vid.dataset.srcMobile : vid.dataset.src;
-    vid.src = src + "#t=0.001"; vid.preload = "auto"; loaded = true;
-    sync(); io.disconnect();
-  }, { rootMargin: "600px 0px" }).observe(vid);
-  new IntersectionObserver(es => { onScreen = es[0].isIntersecting; sync(); }).observe(vid);
-  reduced.addEventListener("change", sync);
-})();
