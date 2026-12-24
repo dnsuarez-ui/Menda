@@ -291,6 +291,11 @@
     .svc .svc__row:hover, .svc:hover .svc__row.is-on:hover { color: #fff; }
   }
 
+  /* one-second loop after the studio: full-bleed 16:9.
+     The box holds its size before the video loads, so nothing below it moves. */
+  .loop { margin-bottom: var(--sp-120); aspect-ratio: 16 / 9; background: #111; overflow: hidden; }
+  .loop__vid { display: block; width: 100%; height: 100%; object-fit: cover; }
+
   /* section headings */
   .h-sec { font-weight: 700; font-size: clamp(28px, 3.7vw, 58px); line-height: 1.1; letter-spacing: -0.01em; }
   .h-rule { display: flex; align-items: center; gap: clamp(16px, 1.9vw, 28px); }
