@@ -350,9 +350,8 @@
   }
   .talk__info b { display: block; font-weight: 700; }
   .talk__info a:hover b { text-decoration: underline; text-underline-offset: .2em; }
-  .talk__human { margin-top: auto; align-self: flex-end; padding-top: 40px; transition: opacity .3s; }
+  .talk__human { margin-top: auto; align-self: flex-end; padding-top: 40px; }
   .talk__human img { width: clamp(calc(var(--w) * 0.73px), calc(var(--w) * 0.0694vw), calc(var(--w) * 1px)); }
-  .talk__human:hover { opacity: .7; }
 
   .form { display: flex; flex-direction: column; font-size: clamp(14px, 1.2vw, 17px); }
   .form label { font-weight: 700; margin: 0 0 8px; }
