@@ -302,6 +302,9 @@
   .brands__rail { display: flex; width: max-content; will-change: transform; }
   .brands__list { list-style: none; display: flex; gap: var(--logo-gap); padding-right: var(--logo-gap); }
   .brands__list img { width: var(--logo); height: var(--logo); }
+  /* each logo sits on a card the size of its file (the file's own margin becomes the card's padding):
+     translucent white so it takes the tone of what's behind (black, or the green glow), a hairline inside; square corners like the work cards */
+  .brands__list li { background: rgba(255,255,255,.045); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
 
   /* studio */
   .studio { padding: var(--sp-120) var(--side); }
