@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Page not found · Menda</title>
+<meta name="robots" content="noindex" />
+<meta name="theme-color" content="#000000" />
+<link rel="icon" href="/assets/favicon/favicon.ico" sizes="48x48" />
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon/favicon-32x32.png" />
+<link rel="preload" href="/assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="/css/menda.css" />
+<!-- Vercel serves this page (with a 404 status) for any address that doesn't exist. Absolute paths on purpose:
+     it can show up at any depth. Same language as the home: the switch's saved choice, else English. -->
+<style>
+  .lost { min-height: 100svh; display: flex; flex-direction: column; }
+  .lost .page__head { position: relative; z-index: 1; }
+  .lost__body {
+    position: relative; z-index: 1; flex: 1;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--title-gap);
+    padding: max(64px, calc(8.33 * var(--vw))) calc(var(--rim) + max(16px, calc(5.55 * var(--vw))));
+    text-align: center;
+  }
+  .lost__text { max-width: calc(560 * var(--s)); font-size: max(16px, calc(1.25 * var(--vw))); line-height: 1.5; color: rgba(255,255,255,.7); }
+  /* the home's green glow, pinned to the bottom of the screen */
+  .lost::after {
+    content: ""; position: fixed; inset: auto 0 0; height: 100lvh; pointer-events: none;
+    background: linear-gradient(0deg, rgba(21,48,31,.85) 0%, rgba(21,48,31,.35) 22%, rgba(21,48,31,0) 48%);
+  }
+  .lost { --title-gap: max(24px, calc(2.78 * var(--vw))); --nav-h: max(64px, calc(5.556 * var(--vw))); }
+</style>
+</head>
+<body>
+<div class="lost">
+  <header class="page__head">
+    <a class="page__logo" href="/"><img src="/assets/menda-wordmark.svg" width="1360" height="195" alt="Menda" /></a>
+    <a class="navlink" href="/#contact" data-t="contact">Contact</a>
+  </header>
+  <main class="lost__body">
+    <h1 class="intro__lead" data-t="title">Even humans get lost sometimes.</h1>
+    <p class="lost__text" data-t="text">This page doesn’t exist, or it has moved. The rest of the studio is right where we left it.</p>
+    <a class="navlink" href="/" data-t="back">Back to Menda</a>
+  </main>
+</div>
+<script>
+(function () {
+  var l; try { l = localStorage.getItem("menda-lang"); } catch (e) {}
+  if (l !== "es") return;
+  var es = {
+    contact: "Contacto",
+    title: "Hasta los humanos nos perdemos.",
+    text: "Esta página no existe o se ha mudado. El resto del estudio sigue donde lo dejamos.",
+    back: "Volver a Menda"
+  };
+  document.documentElement.lang = "es";
+  document.title = "Página no encontrada · Menda";
+  document.querySelectorAll("[data-t]").forEach(function (el) { el.textContent = es[el.dataset.t]; });
+})();
+</script>
+</body>
+</html>

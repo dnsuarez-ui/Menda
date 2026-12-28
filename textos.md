@@ -23,6 +23,8 @@ Formato: una sección por bloque de la página, con un `###` por idioma.
 ## 01. HERO
 
 ### EN
+**H1 (oculto, para buscadores y lectores de pantalla):** Menda, independent branding & web design studio. Thought & Design by humans
+
 **Manuscrito (SVG):** Thought & Design by humans
 
 **Tagline:** The world is already full of generic things made by prompts. We'd rather craft something worth looking at.
@@ -32,6 +34,8 @@ Formato: una sección por bloque de la página, con un `###` por idioma.
 **Manuscrito (SVG):** …and we're a little obsessed with the details.
 
 ### ES
+**H1 (oculto, para buscadores y lectores de pantalla):** Menda, estudio independiente de branding y diseño web. Pensado y diseñado por humanos
+
 **Manuscrito (SVG):** Pensado y diseñado por humanos
 
 **Tagline:** El mundo ya está lleno de cosas genéricas hechas con prompts. Nosotros preferimos crear algo que valga la pena mirar.
