@@ -5,6 +5,11 @@
       "source": "/projects/suarez-eventos",
       "destination": "/projects/suarez-eventos/",
       "permanent": false
+    },
+    {
+      "source": "/projects/djsickboy",
+      "destination": "/projects/djsickboy/",
+      "permanent": false
     }
   ],
   "rewrites": [
@@ -15,6 +20,14 @@
     {
       "source": "/projects/suarez-eventos/:path*",
       "destination": "https://suarez-eventos.vercel.app/:path*"
+    },
+    {
+      "source": "/projects/djsickboy/",
+      "destination": "https://djsickboy.vercel.app/"
+    },
+    {
+      "source": "/projects/djsickboy/:path*",
+      "destination": "https://djsickboy.vercel.app/:path*"
     }
   ],
   "headers": [
